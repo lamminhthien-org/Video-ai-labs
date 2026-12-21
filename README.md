@@ -14,16 +14,16 @@ Skill nằm tại [`.agents/skills/threejs-html-video/SKILL.md`](.agents/skills/
 
 ```bash
 # Cài vào dự án hiện tại
-npx skills add lamminhthien/Video-ai-labs --skill threejs-html-video
+npx skills add lamminhthien-org/Video-ai-labs --skill threejs-html-video
 
 # Hoặc cài global để dùng cho mọi dự án
-npx skills add lamminhthien/Video-ai-labs --skill threejs-html-video -g
+npx skills add lamminhthien-org/Video-ai-labs --skill threejs-html-video -g
 ```
 
 ### 2. Cài bằng `npx ask-skill`
 
 ```bash
-npx ask-skill add lamminhthien/Video-ai-labs --skill threejs-html-video
+npx ask-skill add lamminhthien-org/Video-ai-labs --skill threejs-html-video
 ```
 
 ### 3. Cài thủ công (không cần CLI)
