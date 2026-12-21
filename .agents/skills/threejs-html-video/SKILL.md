@@ -71,3 +71,4 @@ When creating multi-scene videos (3–6+ scenes):
 - **Procedural 2D Raster Textures**: Generate `CanvasTexture` assets in `raster2d.js` (e.g., snowflakes, ice cracks, fur/water ripples) so scenes look rich with zero external asset failures.
 - **Layered 2D Overlay**: Render letterbox bars, vignette, foreground parallax particles, animated chapter badges, species fact cards, subtitles, and crossfade curtains on `#overlay-canvas`.
 - **Client-Side Video Export**: Composite `#webgl-canvas` + `#overlay-canvas` onto an offscreen 1280×720 canvas and record via `canvas.captureStream(30)` + `MediaRecorder` (`video/webm`).
+- **CLI Headless WebM Export**: Provide `scripts/export-webm.mjs` (Playwright + local static HTTP server) to render fullscreen 1280×720 `.webm` videos directly from the terminal (`npm run export:webm -- --duration 60 --out output/video.webm`).
