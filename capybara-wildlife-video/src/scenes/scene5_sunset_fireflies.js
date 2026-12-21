@@ -337,7 +337,7 @@ export function createScene(THREE, { raster2d }) {
     reedClusters.push({ group: cluster, phase: clusterIdx * 0.9 });
   });
 
-  // --- Lively Huddled Herd of 4 Capybaras (3 Adults + 1 Playful Baby) ---
+  // --- Cozy Grounded Herd of 4 Capybaras (3 Adults + 1 Baby) ---
   const capySpecs = [
     { x: -1.05, y: 0.33, z: 3.5, targetSize: 2.3, rotY: 0.48, phase: 0.0, isBaby: false },
     { x: 1.15, y: 0.33, z: 3.25, targetSize: 2.0, rotY: -0.52, phase: 1.4, isBaby: false },
@@ -482,39 +482,11 @@ export function createScene(THREE, { raster2d }) {
       m.update(dt);
     }
 
-    // Expressive cozy herd motion: adults breathing/nodding/turning toward each other, baby playfully waddling & nuzzling
+    // Cozy grounded herd: all 4 capybaras remain peacefully planted with gentle breathing only
     for (const member of herd) {
-      if (member.isBaby) {
-        const waddleCycle = localTime * 0.72;
-        const offsetX = Math.sin(waddleCycle) * 0.78;
-        const offsetZ = Math.sin(waddleCycle * 2.0) * 0.28;
-        const hop = Math.abs(Math.sin(localTime * 4.4)) * 0.045;
-
-        member.container.position.set(
-          member.baseX + offsetX,
-          member.baseY + hop,
-          member.baseZ + offsetZ
-        );
-        // Turn gently toward whichever adult the baby is nuzzling
-        const dirSign = Math.cos(waddleCycle);
-        member.container.rotation.y = member.baseRotY + dirSign * 0.42;
-        member.container.rotation.z = Math.sin(localTime * 4.4) * 0.065;
-        member.container.rotation.x = Math.sin(localTime * 2.6) * 0.045;
-      } else {
-        const breath = Math.sin(localTime * 1.55 + member.phase);
-        const nod = Math.sin(localTime * 1.05 + member.phase * 1.4);
-        const turn = Math.sin(localTime * 0.55 + member.phase * 0.9);
-
-        member.container.position.y = member.baseY + breath * 0.016;
-        member.container.scale.set(
-          1.0 + breath * 0.008,
-          1.0 + breath * 0.014,
-          1.0 + breath * 0.008
-        );
-        member.container.rotation.x = nod * 0.045;
-        member.container.rotation.y = member.baseRotY + turn * 0.14;
-        member.container.rotation.z = Math.cos(localTime * 0.8 + member.phase) * 0.022;
-      }
+      const breathSpeed = member.isBaby ? 1.85 : 1.35;
+      const breath = Math.sin(localTime * breathSpeed + member.phase);
+      member.container.scale.set(1.0, 1.0 + breath * 0.014, 1.0);
     }
 
     // 3 storks gliding home across the glowing purple-gold sunset sky

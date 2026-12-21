@@ -396,27 +396,27 @@ export function createScene(THREE, { raster2d } = {}) {
   }
 
   // ---------------------------------------------------------------------------
-  // 7. Wildlife: Active Grazing Capybaras, Sunbathing Caiman, Turtle & Rigged Neighbors
+  // 7. Wildlife: Grounded Sunbathing Capybaras, Caiman, Turtle & Rigged Neighbors
   // ---------------------------------------------------------------------------
-  // Adult Capybara (actively stepping & grazing along the sunlit shoreline)
+  // Adult Capybara resting peacefully on the sunlit golden shoreline
   const capy1 = loadGLBModel('./assets/models/capybara.glb', {
     targetSize: 2.2,
     groundToZero: true,
-    rotationY: 0,
+    rotationY: 0.72,
   });
-  const capy1Start = { x: -4.25, z: -0.55 };
-  capy1.container.position.set(capy1Start.x, getBankHeight(capy1Start.x, capy1Start.z) - 0.02, capy1Start.z);
+  const capy1Pos = { x: -4.05, z: -0.45 };
+  capy1.container.position.set(capy1Pos.x, getBankHeight(capy1Pos.x, capy1Pos.z) - 0.02, capy1Pos.z);
   group.add(capy1.container);
   animatedModels.push(capy1);
 
-  // Younger / Smaller Capybara grazing and stepping alongside
+  // Younger / Smaller Capybara resting peacefully alongside
   const capy2 = loadGLBModel('./assets/models/capybara.glb', {
     targetSize: 1.5,
     groundToZero: true,
-    rotationY: 0,
+    rotationY: 0.38,
   });
-  const capy2Start = { x: -2.1, z: 0.25 };
-  capy2.container.position.set(capy2Start.x, getBankHeight(capy2Start.x, capy2Start.z) - 0.02, capy2Start.z);
+  const capy2Pos = { x: -2.05, z: 0.25 };
+  capy2.container.position.set(capy2Pos.x, getBankHeight(capy2Pos.x, capy2Pos.z) - 0.02, capy2Pos.z);
   group.add(capy2.container);
   animatedModels.push(capy2);
 
@@ -494,8 +494,8 @@ export function createScene(THREE, { raster2d } = {}) {
   // ---------------------------------------------------------------------------
   const camFrom = new THREE.Vector3(-4.8, 2.35, 5.2);
   const camTo = new THREE.Vector3(4.6, 2.55, 5.6);
-  const lookFrom = new THREE.Vector3(-2.6, 0.85, -0.2);
-  const lookTo = new THREE.Vector3(2.8, 0.55, 0.5);
+  const lookFrom = new THREE.Vector3(-3.05, 0.75, -0.1);
+  const lookTo = new THREE.Vector3(2.1, 0.55, 1.15);
   const tmpCamPos = new THREE.Vector3();
   const tmpLookAt = new THREE.Vector3();
 
@@ -511,41 +511,16 @@ export function createScene(THREE, { raster2d } = {}) {
       m.update(dt);
     }
 
-    // Active Capybara 1: rhythmic waddle-walk along sunlit shoreline + nodding to graze + looking around
-    const c1Cycle = (localTime * 0.35) % 1;
-    const c1WalkActive = Math.sin(c1Cycle * Math.PI * 2) > -0.2 ? 1 : 0.15;
-    const c1X = capy1Start.x + t * 1.95 + Math.sin(localTime * 0.45) * 0.18;
-    const c1Z = capy1Start.z + Math.sin(t * Math.PI * 1.3) * 0.35;
-    const c1GroundY = getBankHeight(c1X, c1Z) - 0.02;
-    const c1Step = Math.abs(Math.sin(localTime * 4.4)) * 0.045 * c1WalkActive;
-    const c1GrazeDip = Math.max(0, Math.sin(localTime * 1.35 + 0.4)) * 0.14;
-    capy1.container.position.set(c1X, c1GroundY + c1Step, c1Z);
-    capy1.container.rotation.y = 0.72 + Math.sin(localTime * 0.9) * 0.24;
-    capy1.container.rotation.x = c1GrazeDip;
-    capy1.container.rotation.z = Math.sin(localTime * 4.4) * 0.055 * c1WalkActive;
+    // Grounded sunbathing capybaras: subtle, natural breathing only (scale.y ±1.3%, zero sliding/rocking)
+    capy1.container.scale.y = 1 + Math.sin(localTime * 1.35) * 0.013;
+    capy2.container.scale.y = 1 + Math.sin(localTime * 1.6 + 1.4) * 0.013;
 
-    // Active Capybara 2: stepping & grazing alongside Capybara 1 (out of phase)
-    const c2WalkActive = Math.cos(localTime * 0.85) > -0.15 ? 1 : 0.18;
-    const c2X = capy2Start.x + t * 1.45 + Math.cos(localTime * 0.52) * 0.14;
-    const c2Z = capy2Start.z + Math.cos(t * Math.PI * 1.5) * 0.26;
-    const c2GroundY = getBankHeight(c2X, c2Z) - 0.02;
-    const c2Step = Math.abs(Math.sin(localTime * 5.0 + 1.1)) * 0.038 * c2WalkActive;
-    const c2GrazeDip = Math.max(0, Math.sin(localTime * 1.65 + 2.2)) * 0.16;
-    capy2.container.position.set(c2X, c2GroundY + c2Step, c2Z);
-    capy2.container.rotation.y = 0.38 + Math.sin(localTime * 1.15 + 1.4) * 0.28;
-    capy2.container.rotation.x = c2GrazeDip;
-    capy2.container.rotation.z = Math.sin(localTime * 5.0 + 1.1) * 0.05 * c2WalkActive;
+    // Black Caiman: slow, grounded sunbathing breath near the water's edge
+    const caimanBreath = 1 + Math.sin(localTime * 0.95) * 0.018;
+    caiman.container.scale.set(1, caimanBreath, 1);
 
-    // Black Caiman: slow breathing + subtle lazy shift near the water's edge
-    const caimanBreath = 1 + Math.sin(localTime * 0.95) * 0.026;
-    const caimanRib = 1 + Math.sin(localTime * 0.95) * 0.014;
-    caiman.container.scale.set(caimanRib, caimanBreath, 1);
-    caiman.container.rotation.y = Math.sin(localTime * 0.32) * 0.06;
-    caiman.container.rotation.z = Math.sin(localTime * 0.48 + 0.7) * 0.018;
-    caiman.container.position.x = caimanPos.x + Math.sin(localTime * 0.28) * 0.05;
-
-    // Subtle basking head/body shift for the turtle
-    turtle.container.rotation.y = Math.sin(localTime * 0.65) * 0.08;
+    // Turtle basking calmly on the flat rock
+    turtle.container.scale.y = 1 + Math.sin(localTime * 1.1 + 0.6) * 0.01;
 
     // Rigged trotting fox walking along the distant sunlit ridge
     const foxX = -9.5 + ((localTime * 1.35) % 21);

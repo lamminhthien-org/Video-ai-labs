@@ -2,8 +2,8 @@ import { loadGLBModel } from '../engine/model_loader.js';
 
 /**
  * Scene 1: Bình Minh Pantanal
- * Golden sunrise over a misty Pantanal riverbank with a walking capybara family
- * (including a playful hopping baby), a rigged marsh deer, soaring flamingos & storks,
+ * Golden sunrise over a misty Pantanal riverbank with a peaceful resting capybara family,
+ * a rigged marsh deer, a rigged trotting fox, soaring flamingos & storks,
  * volumetric sunbeams, drifting golden clouds, swaying reeds & palms, and 3D butterflies.
  */
 export function createScene(THREE, { raster2d }) {
@@ -300,43 +300,31 @@ export function createScene(THREE, { raster2d }) {
     group.add(rock);
   });
 
-  // --- Moving Hero Family of 3 Capybaras (mother, companion adult, playful baby) ---
+  // --- Grounded Resting Hero Family of 3 Capybaras (mother, companion adult, baby) ---
   const capyConfigs = [
     {
       role: 'mother',
-      startX: -3.2,
-      endX: 1.6,
-      startZ: 0.85,
-      endZ: 1.85,
+      x: -0.35,
+      z: 1.35,
       targetSize: 2.2,
+      rotY: 0.42,
       phase: 0.0,
-      hopFreq: 5.2,
-      hopAmp: 0.12,
-      waddleAmp: 0.085,
     },
     {
       role: 'adult',
-      startX: -4.4,
-      endX: 0.35,
-      startZ: 1.75,
-      endZ: 2.75,
+      x: -1.65,
+      z: 2.05,
       targetSize: 1.9,
-      phase: 1.65,
-      hopFreq: 5.2,
-      hopAmp: 0.11,
-      waddleAmp: 0.08,
+      rotY: 0.62,
+      phase: 1.7,
     },
     {
       role: 'baby',
-      startX: -2.5,
-      endX: 2.3,
-      startZ: 1.35,
-      endZ: 2.35,
+      x: 0.65,
+      z: 1.75,
       targetSize: 1.05,
-      phase: 0.8,
-      hopFreq: 7.4,
-      hopAmp: 0.17,
-      waddleAmp: 0.12,
+      rotY: 0.25,
+      phase: 0.85,
     },
   ];
 
@@ -344,10 +332,10 @@ export function createScene(THREE, { raster2d }) {
     const loaderRes = loadGLBModel('./assets/models/capybara.glb', {
       targetSize: cfg.targetSize,
       groundToZero: true,
-      rotationY: 0,
+      rotationY: cfg.rotY,
     });
-    const y = getBankHeight(cfg.startX, cfg.startZ);
-    loaderRes.container.position.set(cfg.startX, y - 0.02, cfg.startZ);
+    const y = getBankHeight(cfg.x, cfg.z);
+    loaderRes.container.position.set(cfg.x, y - 0.02, cfg.z);
     group.add(loaderRes.container);
     return {
       ...loaderRes,
@@ -366,6 +354,18 @@ export function createScene(THREE, { raster2d }) {
   const deerEnd = { x: -3.6, z: -0.2 };
   marshDeer.container.position.set(deerStart.x, getBankHeight(deerStart.x, deerStart.z) - 0.02, deerStart.z);
   group.add(marshDeer.container);
+
+  // --- Rigged Trotting Fox along the far grassy bank ---
+  const bankFox = loadGLBModel('./assets/models/fox_animated.glb', {
+    targetSize: 1.4,
+    groundToZero: true,
+    preferredClip: 'Walk',
+    timeScale: 1.0,
+  });
+  const foxStart = { x: 8.5, z: 2.2 };
+  const foxEnd = { x: 2.6, z: 0.8 };
+  bankFox.container.position.set(foxStart.x, getBankHeight(foxStart.x, foxStart.z) - 0.02, foxStart.z);
+  group.add(bankFox.container);
 
   // --- Flock of 3 Animated Flamingos soaring across the golden sunrise sky ---
   const flamingoConfigs = [
@@ -464,62 +464,11 @@ export function createScene(THREE, { raster2d }) {
     const t = duration > 0 ? Math.min(1, Math.max(0, localTime / duration)) : 0;
     const smoothT = t * t * (3 - 2 * t);
 
-    // 1. Moving Capybara Family: waddling/walking along the riverbank with hop-bounce,
-    //    side-to-side waddle roll, head-turn/look-around, and squash-and-stretch.
-    const motherCfg = capybaras[0];
-    const motherX = motherCfg.startX + (motherCfg.endX - motherCfg.startX) * smoothT;
-    const motherZ =
-      motherCfg.startZ +
-      (motherCfg.endZ - motherCfg.startZ) * smoothT +
-      Math.sin(localTime * 0.7) * 0.16;
-
+    // 1. Grounded Resting Capybara Family: ONLY gentle, realistic breathing
     for (const c of capybaras) {
       c.update(dt);
-
-      let cx;
-      let cz;
-      let heading;
-
-      if (c.role === 'baby') {
-        // Baby capybara playfully hops ahead of mother and circles back around her!
-        const loopAngle = localTime * 1.15;
-        const aheadOffset = 1.05 + Math.cos(loopAngle) * 0.95;
-        const sideOffset = Math.sin(loopAngle) * 0.85;
-        cx = motherX + aheadOffset;
-        cz = motherZ + 0.35 + sideOffset;
-
-        // Tangent direction of baby's playful loop + forward family progress
-        const dx = (motherCfg.endX - motherCfg.startX) / Math.max(duration, 1) - Math.sin(loopAngle) * 0.95 * 1.15;
-        const dz = (motherCfg.endZ - motherCfg.startZ) / Math.max(duration, 1) + Math.cos(loopAngle) * 0.85 * 1.15;
-        heading = Math.atan2(dx, dz);
-      } else {
-        cx = c.startX + (c.endX - c.startX) * smoothT;
-        cz =
-          c.startZ +
-          (c.endZ - c.startZ) * smoothT +
-          Math.sin(localTime * 0.7 + c.phase) * 0.16;
-
-        const baseHeading = Math.atan2(c.endX - c.startX, c.endZ - c.startZ);
-        // Playful head-turn / look-around while walking
-        const lookAround = Math.sin(localTime * 1.45 + c.phase * 1.7) * 0.22;
-        heading = baseHeading + lookAround;
-      }
-
-      const groundY = getBankHeight(cx, cz) - 0.02;
-      const hopPhase = localTime * c.hopFreq + c.phase;
-      const hopBounce = Math.abs(Math.sin(hopPhase)) * c.hopAmp;
-
-      c.container.position.set(cx, groundY + hopBounce, cz);
-      c.container.rotation.y = heading;
-      // Side-to-side waddle roll + subtle forward/back pitch
-      c.container.rotation.z = Math.sin(hopPhase) * c.waddleAmp;
-      c.container.rotation.x = Math.cos(hopPhase * 2) * 0.04;
-
-      // Squash-and-stretch synchronized with the hop-bounce
-      const stretch = Math.abs(Math.sin(hopPhase));
-      const scaleY = 0.94 + stretch * 0.12;
-      const scaleXZ = 1.04 - stretch * 0.07;
-      c.container.scale.set(scaleXZ, scaleY, scaleXZ);
+      const breath = 1 + Math.sin(localTime * 2.1 + c.phase) * 0.014;
+      c.container.scale.set(1, breath, 1);
     }
 
     // 2. Rigged Marsh Deer walking across the background meadow
@@ -529,6 +478,14 @@ export function createScene(THREE, { raster2d }) {
     const deerY = getBankHeight(deerX, deerZ) - 0.02;
     marshDeer.container.position.set(deerX, deerY, deerZ);
     marshDeer.container.rotation.y = Math.atan2(deerEnd.x - deerStart.x, deerEnd.z - deerStart.z);
+
+    // 2b. Rigged Trotting Fox along the far grassy bank
+    bankFox.update(dt);
+    const foxX = foxStart.x + (foxEnd.x - foxStart.x) * t;
+    const foxZ = foxStart.z + (foxEnd.z - foxStart.z) * t + Math.sin(localTime * 0.65) * 0.18;
+    const foxY = getBankHeight(foxX, foxZ) - 0.02;
+    bankFox.container.position.set(foxX, foxY, foxZ);
+    bankFox.container.rotation.y = Math.atan2(foxEnd.x - foxStart.x, foxEnd.z - foxStart.z);
 
     // 3. Flock of 3 Animated Flamingos soaring across the golden sunrise sky
     for (const f of flamingos) {
@@ -608,22 +565,21 @@ export function createScene(THREE, { raster2d }) {
     const haloScale = 24 + Math.sin(localTime * 1.2) * 1.4;
     sunHalo.scale.set(haloScale, haloScale, 1);
 
-    // 11. Dynamic cinematic camera smoothly tracking the walking capybara family from a 3/4 front hero angle
-    const trackX = motherX + 0.35;
-    const trackZ = motherZ + 0.35;
-    const camOffsetX = 3.9 - smoothT * 0.85 + Math.sin(smoothT * Math.PI) * 0.5;
-    const camOffsetY = 2.15 - smoothT * 0.32 + Math.sin(localTime * 0.6) * 0.05;
-    const camOffsetZ = 5.4 - smoothT * 0.95;
+    // 11. Cinematic slow crane/dolly push-in framing the peaceful capybara family
+    //     with the walking marsh deer, trotting fox, and sunrise sunbeams behind them
+    const camX = 3.55 - smoothT * 1.45;
+    const camY = 2.35 - smoothT * 0.65;
+    const camZ = 6.35 - smoothT * 1.95;
 
-    camera.position.set(trackX + camOffsetX, camOffsetY, trackZ + camOffsetZ);
-    camera.lookAt(trackX, 0.88, trackZ - 0.25);
+    camera.position.set(camX, camY, camZ);
+    camera.lookAt(-0.45, 0.85, 1.15);
   }
 
   return {
     id: 'scene1',
     title: 'Bình Minh Pantanal',
     subtitle:
-      'Khi ánh bình minh vàng rực lan tỏa khắp đầm lầy Pantanal, gia đình chuột lang nước capybara vui vẻ dạo bước bên bờ sông mờ sương.',
+      'Khi ánh bình minh vàng rực lan tỏa khắp đầm lầy Pantanal, gia đình chuột lang nước capybara bình yên nghỉ ngơi bên bờ sông mờ sương.',
     callout: {
       heading: 'Chuột Lang Nước',
       sublabel: 'Hydrochoerus hydrochaeris',

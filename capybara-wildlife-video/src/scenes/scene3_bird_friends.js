@@ -355,7 +355,7 @@ export function createScene(THREE, { raster2d }) {
     palmNodes.push({ container: palm.container, phase: idx * 0.9 });
   });
 
-  // ── Hero Capybara (Center Foreground, Expressive & Alive) ─────────────────
+  // ── Hero Capybara (Center Foreground, Calm & Grounded) ───────────────────
   const heroBaseRotY = 0.48;
   const heroCapybara = loadGLBModel('./assets/models/capybara.glb', {
     targetSize: 2.5,
@@ -367,14 +367,15 @@ export function createScene(THREE, { raster2d }) {
   group.add(heroCapybara.container);
   animatedModels.push(heroCapybara);
 
-  // ── Second Capybara: Waddling/Walking Playfully Around the Meadow ─────────
+  // ── Second Capybara: Peacefully Resting & Sunbathing Nearby ──────────────
+  const companionBaseRotY = 1.05;
   const companionCapybara = loadGLBModel('./assets/models/capybara.glb', {
     targetSize: 1.6,
     groundToZero: true,
-    rotationY: 1.15,
+    rotationY: companionBaseRotY,
     roughnessOverride: 0.86,
   });
-  companionCapybara.container.position.set(-2.9, 0.02, -1.6);
+  companionCapybara.container.position.set(-2.6, 0.02, -1.45);
   group.add(companionCapybara.container);
   animatedModels.push(companionCapybara);
 
@@ -447,14 +448,6 @@ export function createScene(THREE, { raster2d }) {
   // ── Update Loop ───────────────────────────────────────────────────────────
   const lookTarget = new THREE.Vector3(0, 0.92, -0.05);
 
-  function getCompanionPos(t) {
-    // Playful meandering oval loop around the left-back meadow clearing
-    const angle = t * 0.42 + 0.5;
-    const x = -3.1 + Math.cos(angle) * 1.45 + Math.sin(angle * 2) * 0.35;
-    const z = -1.6 + Math.sin(angle) * 1.85;
-    return { x, z };
-  }
-
   function update(localTime, duration, camera, delta) {
     const dt = Math.min(delta || 0.016, 0.1);
     for (let i = 0; i < animatedModels.length; i++) {
@@ -463,45 +456,13 @@ export function createScene(THREE, { raster2d }) {
 
     const progress = duration > 0 ? THREE.MathUtils.clamp(localTime / duration, 0, 1) : 0;
 
-    // 1. Hero Capybara: lively chewing/nodding, curious head-turns, breathing squash-stretch
-    const breath = Math.sin(localTime * 1.65);
-    const chewPulse = Math.sin(localTime * 4.8) * 0.5 + 0.5;
-    const chewCycle = Math.max(0, Math.sin(localTime * 0.9)) * chewPulse;
-    heroCapybara.container.scale.set(
-      1 + breath * 0.022 - chewCycle * 0.012,
-      1 - breath * 0.014 + chewCycle * 0.028,
-      1 + breath * 0.022
-    );
-    // Curious head-turns left & right + gentle chewing nod + soft sway
-    const headTurn =
-      Math.sin(localTime * 0.65) * 0.24 + Math.sin(localTime * 1.35 + 0.8) * 0.09;
-    heroCapybara.container.rotation.y = heroBaseRotY + headTurn;
-    heroCapybara.container.rotation.x =
-      Math.sin(localTime * 2.1) * 0.028 + chewCycle * 0.045;
-    heroCapybara.container.rotation.z = Math.sin(localTime * 0.85) * 0.025;
-    heroCapybara.container.position.y = 0.04 + chewCycle * 0.015;
+    // 1. Hero Capybara: calm, grounded sunbathing with subtle breathing only
+    const heroBreath = Math.sin(localTime * 1.45) * 0.013;
+    heroCapybara.container.scale.set(1, 1 + heroBreath, 1);
 
-    // 2. Companion Capybara: playful waddling/walking around the meadow
-    const compPos = getCompanionPos(localTime);
-    const compNext = getCompanionPos(localTime + 0.08);
-    const waddlePhase = localTime * 7.2;
-    const stepBounce = Math.abs(Math.sin(waddlePhase));
-    companionCapybara.container.position.set(
-      compPos.x,
-      0.02 + stepBounce * 0.085,
-      compPos.z
-    );
-    companionCapybara.container.rotation.y = Math.atan2(
-      compNext.x - compPos.x,
-      compNext.z - compPos.z
-    );
-    companionCapybara.container.rotation.z = Math.sin(waddlePhase) * 0.095;
-    companionCapybara.container.rotation.x = Math.cos(waddlePhase * 2) * 0.04;
-    companionCapybara.container.scale.set(
-      1 + stepBounce * 0.03,
-      1 - stepBounce * 0.035 + 0.02,
-      1 + stepBounce * 0.025
-    );
+    // 2. Companion Capybara: peacefully resting grounded on the meadow with subtle breathing
+    const compBreath = Math.sin(localTime * 1.3 + 1.4) * 0.013;
+    companionCapybara.container.scale.set(1, 1 + compBreath, 1);
 
     // 3. Parrot 1: swoops in gracefully during first 2.4s, then hovers/perches above hero's back
     const swoopT = THREE.MathUtils.smoothstep(localTime, 0.0, 2.4);
@@ -626,18 +587,18 @@ export function createScene(THREE, { raster2d }) {
       cl.node.position.x = ((cl.baseX + localTime * cl.speed + 26) % 52) - 26;
     }
 
-    // 10. Smooth, lively orbiting 3/4 hero camera
-    const camAngle = THREE.MathUtils.lerp(0.68, -0.48, progress) + Math.sin(localTime * 0.35) * 0.05;
-    const camRadius = THREE.MathUtils.lerp(4.85, 4.1, Math.sin(progress * Math.PI));
-    const camY = 1.85 + Math.sin(localTime * 0.45) * 0.16;
+    // 10. Smooth, gentle documentary orbit around the calm capybara and fluttering parrots
+    const camAngle = THREE.MathUtils.lerp(0.64, -0.44, progress);
+    const camRadius = THREE.MathUtils.lerp(4.85, 4.2, Math.sin(progress * Math.PI));
+    const camY = 1.85 + Math.sin(progress * Math.PI) * 0.14;
     camera.position.set(
       Math.sin(camAngle) * camRadius,
       camY,
       Math.cos(camAngle) * camRadius
     );
     lookTarget.set(
-      THREE.MathUtils.lerp(-0.1, -0.35, progress),
-      0.96 + Math.sin(localTime * 0.5) * 0.05,
+      THREE.MathUtils.lerp(-0.1, -0.3, progress),
+      0.98,
       -0.12
     );
     camera.lookAt(lookTarget);

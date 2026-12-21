@@ -52,13 +52,13 @@ export function createScene(THREE, { raster2d } = {}) {
   }
 
   const waterMat = new THREE.MeshStandardMaterial({
-    color: 0x1c8f86,
-    emissive: 0x093e3f,
+    color: 0x1a8c82,
+    emissive: 0x083b3c,
     emissiveIntensity: 0.28,
-    roughness: 0.13,
-    metalness: 0.24,
+    roughness: 0.12,
+    metalness: 0.25,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.91,
   });
   const waterMesh = new THREE.Mesh(waterGeo, waterMat);
   waterMesh.receiveShadow = true;
@@ -395,10 +395,10 @@ export function createScene(THREE, { raster2d } = {}) {
     return pool;
   }
 
-  const leadCapyWake = createRipplePool(5, 0xf2ffff);
-  const secondCapyWake = createRipplePool(4, 0xe4fffe);
-  const otterWake = createRipplePool(3, 0xcffaf5);
-  const turtleWake = createRipplePool(2, 0xc6f6f0);
+  const leadCapyWake = createRipplePool(6, 0xffffff);
+  const secondCapyWake = createRipplePool(5, 0xf2ffff);
+  const otterWake = createRipplePool(3, 0xd8fff9);
+  const turtleWake = createRipplePool(2, 0xcffaf5);
 
   const ambientRipples = [];
   const ambientSpots = [
@@ -456,26 +456,26 @@ export function createScene(THREE, { raster2d } = {}) {
   group.add(splashPoints);
 
   // --- Wildlife Models ---
-  // 1. Lead Swimming Capybara (actively swimming forward with S-curve)
+  // 1. Lead Swimming Capybara (deep-water glide: sitting legs hidden cleanly below emerald surface)
   const leadCapy = loadGLBModel('./assets/models/capybara.glb', {
     targetSize: 2.15,
     groundToZero: true,
     rotationY: 0,
     timeScale: 1.0,
   });
-  const leadCapyBaseY = -0.45;
+  const leadCapyBaseY = -0.92;
   leadCapy.container.position.set(0.0, leadCapyBaseY, -4.0);
   group.add(leadCapy.container);
   modelUpdaters.push(leadCapy);
 
-  // 2. Companion Swimming Capybara
+  // 2. Companion Swimming Capybara (deep-water glide alongside)
   const secondCapy = loadGLBModel('./assets/models/capybara.glb', {
     targetSize: 1.75,
     groundToZero: true,
     rotationY: 0.08,
     timeScale: 1.05,
   });
-  const secondCapyBaseY = -0.37;
+  const secondCapyBaseY = -0.75;
   secondCapy.container.position.set(-2.2, secondCapyBaseY, -6.2);
   group.add(secondCapy.container);
   modelUpdaters.push(secondCapy);
@@ -504,13 +504,14 @@ export function createScene(THREE, { raster2d } = {}) {
   group.add(turtle.container);
   modelUpdaters.push(turtle);
 
-  // 5. Rigged Swimming Fish (5 fish darting & weaving just beneath/along the surface)
+  // 5. Rigged Swimming Fish (6 fish darting & weaving visibly near the surface around the capybaras)
   const fishSpecs = [
-    { offsetX: 1.65, offsetZ: 1.2, radiusX: 1.2, radiusZ: 1.4, speed: 1.45, phase: 0.0, depth: -0.12 },
-    { offsetX: -1.45, offsetZ: 1.8, radiusX: 1.35, radiusZ: 1.1, speed: 1.65, phase: 1.4, depth: -0.15 },
-    { offsetX: 2.1, offsetZ: -1.5, radiusX: 1.0, radiusZ: 1.5, speed: 1.55, phase: 2.7, depth: -0.1 },
-    { offsetX: -2.8, offsetZ: -0.6, radiusX: 1.15, radiusZ: 1.3, speed: 1.38, phase: 4.1, depth: -0.14 },
-    { offsetX: 0.3, offsetZ: 2.9, radiusX: 1.5, radiusZ: 0.95, speed: 1.75, phase: 5.3, depth: -0.11 },
+    { offsetX: 1.55, offsetZ: 1.25, radiusX: 1.2, radiusZ: 1.4, speed: 1.45, phase: 0.0, depth: -0.06 },
+    { offsetX: -1.45, offsetZ: 1.75, radiusX: 1.35, radiusZ: 1.1, speed: 1.65, phase: 1.4, depth: -0.08 },
+    { offsetX: 2.1, offsetZ: -1.3, radiusX: 1.0, radiusZ: 1.5, speed: 1.55, phase: 2.7, depth: -0.05 },
+    { offsetX: -2.65, offsetZ: -0.5, radiusX: 1.15, radiusZ: 1.3, speed: 1.38, phase: 4.1, depth: -0.07 },
+    { offsetX: 0.35, offsetZ: 2.75, radiusX: 1.5, radiusZ: 0.95, speed: 1.75, phase: 5.3, depth: -0.06 },
+    { offsetX: -0.75, offsetZ: -2.1, radiusX: 1.25, radiusZ: 1.2, speed: 1.5, phase: 3.4, depth: -0.07 },
   ];
   const swimmingFish = fishSpecs.map((spec) => {
     const fish = loadGLBModel('./assets/models/fish_animated.glb', {
@@ -546,10 +547,10 @@ export function createScene(THREE, { raster2d } = {}) {
     for (let i = 0; i < pool.length; i++) {
       const item = pool[i];
       const p = (time * cycleSpeed + item.phase) % 1;
-      const s = 0.65 + p * maxScale;
-      item.mesh.scale.set(s, 1, s * 1.25);
-      item.mesh.position.set(anchorX, 0.038, anchorZ - p * 1.65);
-      item.mat.opacity = Math.sin(p * Math.PI) * 0.6;
+      const s = 0.62 + p * maxScale;
+      item.mesh.scale.set(s, 1, s * 1.28);
+      item.mesh.position.set(anchorX, 0.048, anchorZ - p * 1.75);
+      item.mat.opacity = Math.sin(p * Math.PI) * 0.72;
     }
   }
 
@@ -612,35 +613,35 @@ export function createScene(THREE, { raster2d } = {}) {
       r.mat.opacity = (1 - p) * 0.34;
     }
 
-    // 1. Lead Capybara: Active forward swim (+Z) with smooth S-curve weaving & swimming pitch/roll
-    const leadZ = -4.0 + t * 0.92;
-    const leadX = Math.sin(t * 0.62) * 0.85;
-    const leadVx = Math.cos(t * 0.62) * 0.85 * 0.62;
+    // 1. Lead Capybara: Smooth deep-water forward glide (+Z) with very gentle buoyancy bob (±0.035)
+    const leadZ = -4.0 + t * 0.88;
+    const leadX = Math.sin(t * 0.48) * 0.72;
+    const leadVx = Math.cos(t * 0.48) * 0.72 * 0.48;
     const leadWave = getWaveHeight(leadX, leadZ, t);
     leadCapy.container.position.set(
       leadX,
-      leadCapyBaseY + leadWave * 0.75 + Math.sin(t * 3.1) * 0.05,
+      leadCapyBaseY + leadWave * 0.4 + Math.sin(t * 1.7) * 0.035,
       leadZ
     );
-    leadCapy.container.rotation.y = Math.atan2(leadVx, 0.92) * 0.75;
-    leadCapy.container.rotation.z = Math.sin(t * 2.4) * 0.055 - leadVx * 0.08;
-    leadCapy.container.rotation.x = Math.cos(t * 3.1) * 0.045;
-    updateWakePool(leadCapyWake, leadX, leadZ - 0.2, t, 0.68, 3.2);
+    leadCapy.container.rotation.y = Math.atan2(leadVx, 0.88) * 0.75;
+    leadCapy.container.rotation.z = Math.sin(t * 1.4) * 0.025 - leadVx * 0.06;
+    leadCapy.container.rotation.x = Math.cos(t * 1.7) * 0.022;
+    updateWakePool(leadCapyWake, leadX, leadZ - 0.15, t, 0.65, 3.3);
 
-    // 2. Companion Capybara: Active S-curve swim alongside/behind
-    const secZ = -6.2 + t * 0.88;
-    const secX = -2.2 + Math.cos(t * 0.55 + 0.7) * 0.75;
-    const secVx = -Math.sin(t * 0.55 + 0.7) * 0.75 * 0.55;
+    // 2. Companion Capybara: Smooth deep-water glide alongside/behind with gentle buoyancy bob (±0.035)
+    const secZ = -6.2 + t * 0.85;
+    const secX = -2.2 + Math.cos(t * 0.44 + 0.7) * 0.65;
+    const secVx = -Math.sin(t * 0.44 + 0.7) * 0.65 * 0.44;
     const secWave = getWaveHeight(secX, secZ, t);
     secondCapy.container.position.set(
       secX,
-      secondCapyBaseY + secWave * 0.75 + Math.sin(t * 3.3 + 1.1) * 0.045,
+      secondCapyBaseY + secWave * 0.4 + Math.sin(t * 1.85 + 1.1) * 0.035,
       secZ
     );
-    secondCapy.container.rotation.y = 0.06 + Math.atan2(secVx, 0.88) * 0.75;
-    secondCapy.container.rotation.z = Math.sin(t * 2.5 + 1.0) * 0.05 - secVx * 0.08;
-    secondCapy.container.rotation.x = Math.cos(t * 3.3 + 1.1) * 0.04;
-    updateWakePool(secondCapyWake, secX, secZ - 0.15, t, 0.72, 2.5);
+    secondCapy.container.rotation.y = 0.06 + Math.atan2(secVx, 0.85) * 0.75;
+    secondCapy.container.rotation.z = Math.sin(t * 1.5 + 1.0) * 0.022 - secVx * 0.06;
+    secondCapy.container.rotation.x = Math.cos(t * 1.85 + 1.1) * 0.02;
+    updateWakePool(secondCapyWake, secX, secZ - 0.12, t, 0.7, 2.6);
 
     // Update 3D water splash droplets rising & arching around both swimming capybaras
     const posArr = splashGeo.attributes.position.array;
@@ -715,18 +716,18 @@ export function createScene(THREE, { raster2d } = {}) {
       model.container.rotation.z = -Math.cos(t * 0.55 + spec.phase) * 0.14;
     }
 
-    // Energetic low-gliding 3/4 tracking camera
+    // Steady, cinematic low-angle 3/4 tracking shot gliding over the emerald river
     if (camera) {
-      const camOffsetX = 3.8 - progress * 1.4 + Math.sin(t * 0.45) * 0.48;
-      const camOffsetY = 1.75 + Math.sin(t * 0.65) * 0.15;
-      const camOffsetZ = 5.3 - progress * 0.6;
+      const camOffsetX = 3.55 - progress * 1.15;
+      const camOffsetY = 1.42 + Math.sin(t * 0.35) * 0.06;
+      const camOffsetZ = 5.05 - progress * 0.75;
 
       camera.position.set(
-        leadX + camOffsetX,
+        leadX * 0.45 + camOffsetX,
         camOffsetY,
         leadZ + camOffsetZ
       );
-      camera.lookAt(leadX - 0.15, 0.42, leadZ - 0.35);
+      camera.lookAt(leadX * 0.6 - 0.3, 0.34, leadZ - 0.45);
     }
   }
 
