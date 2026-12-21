@@ -175,7 +175,7 @@ export class Raster2DEngine {
     ctx.lineTo(cx + lineW, cy + 16);
     ctx.stroke();
 
-    const title = 'CAPYBARA IN THE WILD';
+    const title = 'CAPYBARA TRONG TỰ NHIÊN';
     const fontSize = Math.round(h * 0.066);
     ctx.font = `800 ${fontSize}px "Segoe UI", system-ui, sans-serif`;
     ctx.textAlign = 'center';
@@ -206,7 +206,7 @@ export class Raster2DEngine {
     ctx.globalAlpha = subEnter * exit * 0.92;
     ctx.font = `500 ${Math.round(h * 0.024)}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillStyle = '#ffe9a8';
-    ctx.fillText('PANTANAL WETLANDS  •  SOUTH AMERICA', cx, cy + 40 + (1 - subEnter) * 14);
+    ctx.fillText('VÙNG ĐẦM LẦY PANTANAL  •  NAM MỸ', cx, cy + 40 + (1 - subEnter) * 14);
     ctx.restore();
 
     ctx.restore();
@@ -240,7 +240,7 @@ export class Raster2DEngine {
     ctx.font = `700 ${Math.round(h * 0.02)}px "Segoe UI", system-ui, sans-serif`;
     ctx.fillStyle = '#ffd97d';
     const eyebrowX = baseX + dir * (18 + (1 - enter) * 24);
-    ctx.fillText(`CHAPTER 0${sceneMeta.index + 1}  •  PANTANAL`, eyebrowX, baseY - 12);
+    ctx.fillText(`CHƯƠNG 0${sceneMeta.index + 1}  •  PANTANAL`, eyebrowX, baseY - 12);
 
     const words = sceneMeta.title.split(' ');
     const titleSize = Math.round(h * 0.044);
@@ -416,7 +416,7 @@ export class Raster2DEngine {
     ctx.shadowBlur = 22;
     ctx.fillStyle = '#ffffff';
     ctx.font = `800 ${Math.round(h * 0.054)}px "Segoe UI", system-ui, sans-serif`;
-    ctx.fillText('PEACE OF THE PANTANAL', cx, cy + (1 - enter) * 18);
+    ctx.fillText('BÌNH YÊN ĐẦM LẦY PANTANAL', cx, cy + (1 - enter) * 18);
 
     ctx.shadowBlur = 8;
     ctx.fillStyle = '#ffe9a8';

@@ -6,6 +6,7 @@ export function createScene(THREE, { raster2d } = {}) {
   const swayingReeds = [];
   const swayingTrees = [];
   const floatingPads = [];
+  const driftingClouds = [];
 
   // ---------------------------------------------------------------------------
   // 1. Lighting: Golden-hour sun + soft teal fill + warm rim light
@@ -55,6 +56,43 @@ export function createScene(THREE, { raster2d } = {}) {
   );
   sunGroup.add(sunCore, sunHalo);
   group.add(sunGroup);
+
+  // Drifting warm golden-hour clouds across the Pantanal sky
+  const cloudMat = new THREE.MeshStandardMaterial({
+    color: 0xffe4be,
+    emissive: 0xd98c4a,
+    emissiveIntensity: 0.22,
+    roughness: 0.95,
+    metalness: 0.0,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+  });
+  const cloudPuffGeo = new THREE.SphereGeometry(1, 12, 10);
+  const cloudSpecs = [
+    { x: -18, y: 10.5, z: -26, s: 2.2, speed: 0.42 },
+    { x: -4, y: 12.2, z: -30, s: 2.8, speed: 0.34 },
+    { x: 12, y: 9.8, z: -24, s: 2.0, speed: 0.48 },
+    { x: 24, y: 11.4, z: -29, s: 2.5, speed: 0.38 },
+  ];
+  for (const cs of cloudSpecs) {
+    const cloudGroup = new THREE.Group();
+    const puffs = [
+      { ox: 0, oy: 0, oz: 0, sx: 1.5, sy: 0.62, sz: 0.9 },
+      { ox: -1.1, oy: -0.1, oz: 0.15, sx: 1.05, sy: 0.5, sz: 0.75 },
+      { ox: 1.15, oy: -0.08, oz: -0.1, sx: 1.15, sy: 0.52, sz: 0.8 },
+      { ox: 0.35, oy: 0.32, oz: 0.05, sx: 0.9, sy: 0.48, sz: 0.7 },
+    ];
+    for (const pf of puffs) {
+      const puff = new THREE.Mesh(cloudPuffGeo, cloudMat);
+      puff.scale.set(pf.sx * cs.s, pf.sy * cs.s, pf.sz * cs.s);
+      puff.position.set(pf.ox * cs.s, pf.oy * cs.s, pf.oz * cs.s);
+      cloudGroup.add(puff);
+    }
+    cloudGroup.position.set(cs.x, cs.y, cs.z);
+    group.add(cloudGroup);
+    driftingClouds.push({ mesh: cloudGroup, baseX: cs.x, speed: cs.speed });
+  }
 
   // ---------------------------------------------------------------------------
   // 2. Pantanal Shoreline Terrain (grassy bank -> sandy loam -> muddy shallows)
@@ -358,39 +396,38 @@ export function createScene(THREE, { raster2d } = {}) {
   }
 
   // ---------------------------------------------------------------------------
-  // 7. Wildlife: 2 Grazing Capybaras, 1 Sunbathing Black Caiman, 1 Turtle
+  // 7. Wildlife: Active Grazing Capybaras, Sunbathing Caiman, Turtle & Rigged Neighbors
   // ---------------------------------------------------------------------------
-  // Adult Capybara (left-center bank, facing 3/4 toward camera)
-  const capy1Pos = { x: -3.45, z: -0.45 };
-  const capy1Y = getBankHeight(capy1Pos.x, capy1Pos.z);
+  // Adult Capybara (actively stepping & grazing along the sunlit shoreline)
   const capy1 = loadGLBModel('./assets/models/capybara.glb', {
     targetSize: 2.2,
     groundToZero: true,
-    rotationY: 0.58,
+    rotationY: 0,
   });
-  capy1.container.position.set(capy1Pos.x, capy1Y - 0.02, capy1Pos.z);
+  const capy1Start = { x: -4.25, z: -0.55 };
+  capy1.container.position.set(capy1Start.x, getBankHeight(capy1Start.x, capy1Start.z) - 0.02, capy1Start.z);
   group.add(capy1.container);
   animatedModels.push(capy1);
 
-  // Younger / Smaller Capybara grazing beside it
-  const capy2Pos = { x: -1.75, z: 0.25 };
-  const capy2Y = getBankHeight(capy2Pos.x, capy2Pos.z);
+  // Younger / Smaller Capybara grazing and stepping alongside
   const capy2 = loadGLBModel('./assets/models/capybara.glb', {
     targetSize: 1.5,
     groundToZero: true,
-    rotationY: 0.28,
+    rotationY: 0,
   });
-  capy2.container.position.set(capy2Pos.x, capy2Y - 0.02, capy2Pos.z);
+  const capy2Start = { x: -2.1, z: 0.25 };
+  capy2.container.position.set(capy2Start.x, getBankHeight(capy2Start.x, capy2Start.z) - 0.02, capy2Start.z);
   group.add(capy2.container);
   animatedModels.push(capy2);
 
   // Black Caiman sunbathing calmly on the right-center muddy bank near water's edge
   const caimanPos = { x: 2.85, z: 0.95 };
   const caimanY = getBankHeight(caimanPos.x, caimanPos.z);
+  const caimanBaseRotY = -0.62;
   const caiman = loadGLBModel('./assets/models/caiman.glb', {
     targetSize: 2.8,
     groundToZero: true,
-    rotationY: -0.62,
+    rotationY: caimanBaseRotY,
     roughnessOverride: 0.58,
   });
   caiman.container.position.set(caimanPos.x, caimanY - 0.03, caimanPos.z);
@@ -406,6 +443,51 @@ export function createScene(THREE, { raster2d } = {}) {
   turtle.container.position.set(turtleRockPos.x, turtleRockY + 0.23, turtleRockPos.z);
   group.add(turtle.container);
   animatedModels.push(turtle);
+
+  // Rigged trotting fox walking along the distant sunlit ridge
+  const fox = loadGLBModel('./assets/models/fox_animated.glb', {
+    targetSize: 1.5,
+    groundToZero: true,
+    preferredClip: 'Walk',
+    timeScale: 0.9,
+  });
+  group.add(fox.container);
+  animatedModels.push(fox);
+
+  // 2 Rigged flamingos gliding across the golden afternoon sky
+  const flamingoSpecs = [
+    { startX: -15.5, endX: 16.5, baseY: 5.4, baseZ: -6.5, arcZ: 3.2, phase: 0.0, speed: 1.0 },
+    { startX: -18.2, endX: 13.8, baseY: 6.2, baseZ: -8.4, arcZ: 2.6, phase: 1.4, speed: 0.96 },
+  ];
+  const flamingos = flamingoSpecs.map((spec) => {
+    const model = loadGLBModel('./assets/models/flamingo.glb', {
+      targetSize: 1.9,
+      groundToZero: false,
+      preferredClip: 'flamingo_flyA_',
+      timeScale: 1.0,
+    });
+    group.add(model.container);
+    animatedModels.push(model);
+    return { model, spec };
+  });
+
+  // 3 Rigged fish swimming in the foreground shallows
+  const fishSpecs = [
+    { cx: -2.2, cz: 3.35, rx: 1.8, rz: 0.65, y: -0.14, speed: 0.62, phase: 0.0 },
+    { cx: 0.9, cz: 3.95, rx: 2.1, rz: 0.72, y: -0.17, speed: -0.54, phase: 2.1 },
+    { cx: 3.6, cz: 3.15, rx: 1.55, rz: 0.58, y: -0.13, speed: 0.68, phase: 4.0 },
+  ];
+  const fishes = fishSpecs.map((spec) => {
+    const model = loadGLBModel('./assets/models/fish_animated.glb', {
+      targetSize: 0.65,
+      groundToZero: false,
+      preferredClip: 'Swimming_Normal',
+      timeScale: 1.05,
+    });
+    group.add(model.container);
+    animatedModels.push(model);
+    return { model, spec };
+  });
 
   // ---------------------------------------------------------------------------
   // 8. Per-frame Update & Sweeping Panoramic Camera
@@ -424,24 +506,92 @@ export function createScene(THREE, { raster2d } = {}) {
     // Smooth ease-in-out for panoramic sweep
     const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
-    // Update any embedded GLB animations
+    // Update all embedded GLB animations (fox, flamingos, fish, etc.)
     for (const m of animatedModels) {
       m.update(dt);
     }
 
-    // Gentle grazing / breathing motion for the two capybaras
-    capy1.container.rotation.x = Math.sin(localTime * 1.4) * 0.028;
-    capy1.container.position.y = capy1Y - 0.02 + Math.sin(localTime * 2.1) * 0.012;
+    // Active Capybara 1: rhythmic waddle-walk along sunlit shoreline + nodding to graze + looking around
+    const c1Cycle = (localTime * 0.35) % 1;
+    const c1WalkActive = Math.sin(c1Cycle * Math.PI * 2) > -0.2 ? 1 : 0.15;
+    const c1X = capy1Start.x + t * 1.95 + Math.sin(localTime * 0.45) * 0.18;
+    const c1Z = capy1Start.z + Math.sin(t * Math.PI * 1.3) * 0.35;
+    const c1GroundY = getBankHeight(c1X, c1Z) - 0.02;
+    const c1Step = Math.abs(Math.sin(localTime * 4.4)) * 0.045 * c1WalkActive;
+    const c1GrazeDip = Math.max(0, Math.sin(localTime * 1.35 + 0.4)) * 0.14;
+    capy1.container.position.set(c1X, c1GroundY + c1Step, c1Z);
+    capy1.container.rotation.y = 0.72 + Math.sin(localTime * 0.9) * 0.24;
+    capy1.container.rotation.x = c1GrazeDip;
+    capy1.container.rotation.z = Math.sin(localTime * 4.4) * 0.055 * c1WalkActive;
 
-    capy2.container.rotation.x = Math.sin(localTime * 1.65 + 1.2) * 0.032;
-    capy2.container.position.y = capy2Y - 0.02 + Math.sin(localTime * 2.3 + 0.8) * 0.01;
+    // Active Capybara 2: stepping & grazing alongside Capybara 1 (out of phase)
+    const c2WalkActive = Math.cos(localTime * 0.85) > -0.15 ? 1 : 0.18;
+    const c2X = capy2Start.x + t * 1.45 + Math.cos(localTime * 0.52) * 0.14;
+    const c2Z = capy2Start.z + Math.cos(t * Math.PI * 1.5) * 0.26;
+    const c2GroundY = getBankHeight(c2X, c2Z) - 0.02;
+    const c2Step = Math.abs(Math.sin(localTime * 5.0 + 1.1)) * 0.038 * c2WalkActive;
+    const c2GrazeDip = Math.max(0, Math.sin(localTime * 1.65 + 2.2)) * 0.16;
+    capy2.container.position.set(c2X, c2GroundY + c2Step, c2Z);
+    capy2.container.rotation.y = 0.38 + Math.sin(localTime * 1.15 + 1.4) * 0.28;
+    capy2.container.rotation.x = c2GrazeDip;
+    capy2.container.rotation.z = Math.sin(localTime * 5.0 + 1.1) * 0.05 * c2WalkActive;
 
-    // Calm sunbathing breath for the black caiman
-    const caimanBreath = 1 + Math.sin(localTime * 0.9) * 0.016;
-    caiman.container.scale.set(1, caimanBreath, 1);
+    // Black Caiman: slow breathing + subtle lazy shift near the water's edge
+    const caimanBreath = 1 + Math.sin(localTime * 0.95) * 0.026;
+    const caimanRib = 1 + Math.sin(localTime * 0.95) * 0.014;
+    caiman.container.scale.set(caimanRib, caimanBreath, 1);
+    caiman.container.rotation.y = Math.sin(localTime * 0.32) * 0.06;
+    caiman.container.rotation.z = Math.sin(localTime * 0.48 + 0.7) * 0.018;
+    caiman.container.position.x = caimanPos.x + Math.sin(localTime * 0.28) * 0.05;
 
     // Subtle basking head/body shift for the turtle
-    turtle.container.rotation.y = Math.sin(localTime * 0.65) * 0.05;
+    turtle.container.rotation.y = Math.sin(localTime * 0.65) * 0.08;
+
+    // Rigged trotting fox walking along the distant sunlit ridge
+    const foxX = -9.5 + ((localTime * 1.35) % 21);
+    const foxZ = -5.6 + Math.sin(foxX * 0.28) * 0.95;
+    const foxNextX = foxX + 0.2;
+    const foxNextZ = -5.6 + Math.sin(foxNextX * 0.28) * 0.95;
+    const foxY = getBankHeight(foxX, foxZ) - 0.02;
+    fox.container.position.set(foxX, foxY, foxZ);
+    fox.container.rotation.y = Math.atan2(foxNextX - foxX, foxNextZ - foxZ);
+
+    // 2 Rigged flamingos gliding across the golden afternoon sky
+    for (const { model, spec } of flamingos) {
+      const fProg = ((localTime * 0.095 * spec.speed) + spec.phase * 0.12) % 1;
+      const fx = spec.startX + (spec.endX - spec.startX) * fProg;
+      const fz = spec.baseZ + Math.sin(fProg * Math.PI) * spec.arcZ;
+      const fy = spec.baseY + Math.sin(localTime * 1.15 + spec.phase) * 0.35;
+
+      const fProgNext = fProg + 0.01;
+      const fxNext = spec.startX + (spec.endX - spec.startX) * fProgNext;
+      const fzNext = spec.baseZ + Math.sin(fProgNext * Math.PI) * spec.arcZ;
+
+      model.container.position.set(fx, fy, fz);
+      model.container.rotation.y = Math.atan2(fxNext - fx, fzNext - fz);
+      model.container.rotation.z = Math.sin(localTime * 0.9 + spec.phase) * 0.12;
+    }
+
+    // 3 Rigged fish swimming in the foreground shallows
+    for (const { model, spec } of fishes) {
+      const angle = localTime * spec.speed + spec.phase;
+      const fx = spec.cx + Math.cos(angle) * spec.rx;
+      const fz = spec.cz + Math.sin(angle * 2) * spec.rz * 0.5;
+      const fy = spec.y + Math.sin(localTime * 2.2 + spec.phase) * 0.025;
+
+      const vx = -Math.sin(angle) * spec.rx * spec.speed;
+      const vz = Math.cos(angle * 2) * spec.rz * spec.speed;
+
+      model.container.position.set(fx, fy, fz);
+      model.container.rotation.y = Math.atan2(vx, vz);
+    }
+
+    // Drifting warm clouds
+    for (const cl of driftingClouds) {
+      const span = 56;
+      const wrappedX = (((cl.baseX + localTime * cl.speed + span / 2) % span) + span) % span - span / 2;
+      cl.mesh.position.x = wrappedX;
+    }
 
     // Gentle breeze on reeds & palm trees
     for (const r of swayingReeds) {
@@ -449,7 +599,7 @@ export function createScene(THREE, { raster2d } = {}) {
       r.mesh.rotation.x = Math.cos(localTime * 1.05 + r.phase) * (r.amp * 0.55);
     }
     for (const tr of swayingTrees) {
-      tr.container.rotation.z = tr.baseRotZ + Math.sin(localTime * 0.85 + tr.phase) * 0.018;
+      tr.container.rotation.z = tr.baseRotZ + Math.sin(localTime * 0.85 + tr.phase) * 0.022;
     }
 
     // Calm river water ripples & floating lily pads
@@ -487,14 +637,14 @@ export function createScene(THREE, { raster2d } = {}) {
 
   return {
     id: 'scene4',
-    title: 'Shared Sanctuary',
+    title: 'Khu Bảo Tồn Chung',
     subtitle:
-      'In this shared tropical sanctuary, capybaras graze in harmony beside sunbathing caimans and swaying palms.',
+      'Trong khu bảo tồn nhiệt đới chung này, capybara ung dung gặm cỏ ngay cạnh cá sấu caiman phơi nắng dưới hàng cọ đung đưa.',
     callout: {
-      heading: 'Pantanal Ecosystem',
-      sublabel: "World's Largest Tropical Wetland",
+      heading: 'Hệ Sinh Thái Pantanal',
+      sublabel: 'Đầm Lầy Nhiệt Đới Lớn Nhất',
       metric: '150K km²',
-      fact: 'Home to capybaras, black caimans, river otters, and over 650 bird species.',
+      fact: 'Ngôi nhà chung của capybara, cá sấu đen caiman, hươu đầm lầy và hơn 650 loài chim.',
     },
     atmosphere: 'dust',
     skyColor: 0xd9a86c,

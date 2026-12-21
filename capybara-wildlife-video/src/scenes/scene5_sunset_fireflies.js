@@ -7,12 +7,12 @@ function createTwilightSkyTexture(THREE) {
   const ctx = canvas.getContext('2d');
 
   const grad = ctx.createLinearGradient(0, 0, 0, 512);
-  grad.addColorStop(0.0, '#12112b');
-  grad.addColorStop(0.28, '#1e1b3d');
-  grad.addColorStop(0.46, '#432856');
-  grad.addColorStop(0.56, '#873d5e');
-  grad.addColorStop(0.64, '#d96c4a');
-  grad.addColorStop(0.71, '#f7a54a');
+  grad.addColorStop(0.0, '#100f28');
+  grad.addColorStop(0.26, '#1e1b3e');
+  grad.addColorStop(0.45, '#47295c');
+  grad.addColorStop(0.55, '#8c3f62');
+  grad.addColorStop(0.64, '#dc6d49');
+  grad.addColorStop(0.71, '#f9aa4d');
   grad.addColorStop(0.78, '#3d2846');
   grad.addColorStop(1.0, '#181429');
 
@@ -33,7 +33,7 @@ export function createScene(THREE, { raster2d }) {
   group.add(hemiLight);
 
   // Low warm amber sunset rim light from across the river
-  const sunsetRim = new THREE.DirectionalLight(0xff9b42, 2.35);
+  const sunsetRim = new THREE.DirectionalLight(0xff9b42, 2.4);
   sunsetRim.position.set(-10, 6.8, -24);
   sunsetRim.castShadow = true;
   sunsetRim.shadow.mapSize.set(1024, 1024);
@@ -46,12 +46,12 @@ export function createScene(THREE, { raster2d }) {
   group.add(sunsetRim);
 
   // Soft twilight fill from front-right so the herd's faces & fur are clearly illuminated
-  const twilightFill = new THREE.DirectionalLight(0xb2c2ff, 1.05);
+  const twilightFill = new THREE.DirectionalLight(0xb2c2ff, 1.08);
   twilightFill.position.set(7.5, 6.2, 12.5);
   group.add(twilightFill);
 
   // Warm cozy dusk bounce near the huddled herd
-  const herdWarmth = new THREE.PointLight(0xffb55a, 1.7, 16, 1.5);
+  const herdWarmth = new THREE.PointLight(0xffb55a, 1.85, 16, 1.5);
   herdWarmth.position.set(0.1, 2.4, 4.2);
   group.add(herdWarmth);
 
@@ -66,24 +66,40 @@ export function createScene(THREE, { raster2d }) {
   const skyDome = new THREE.Mesh(skyGeo, skyMat);
   group.add(skyDome);
 
-  // Subtle high twilight stars
-  const starCount = 120;
+  // --- Twinkling High Twilight Stars ---
+  const starCount = 165;
   const starPos = new Float32Array(starCount * 3);
+  const starColors = new Float32Array(starCount * 3);
+  const starMeta = [];
   for (let i = 0; i < starCount; i++) {
     const theta = Math.random() * Math.PI * 2;
-    const phi = Math.random() * Math.PI * 0.34;
+    const phi = Math.random() * Math.PI * 0.36;
     const r = 98;
     starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
     starPos[i * 3 + 1] = r * Math.cos(phi) + 8;
     starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta);
+
+    const warmth = Math.random();
+    starColors[i * 3] = 1.0;
+    starColors[i * 3 + 1] = 0.9 + warmth * 0.08;
+    starColors[i * 3 + 2] = 0.78 + warmth * 0.2;
+
+    starMeta.push({
+      phase: Math.random() * Math.PI * 2,
+      speed: 1.2 + Math.random() * 2.6,
+      baseR: starColors[i * 3],
+      baseG: starColors[i * 3 + 1],
+      baseB: starColors[i * 3 + 2],
+    });
   }
   const starGeo = new THREE.BufferGeometry();
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+  starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
   const starMat = new THREE.PointsMaterial({
-    color: 0xffeccf,
-    size: 0.65,
+    size: 0.72,
+    vertexColors: true,
     transparent: true,
-    opacity: 0.55,
+    opacity: 0.75,
     fog: false,
     depthWrite: false,
   });
@@ -143,15 +159,15 @@ export function createScene(THREE, { raster2d }) {
   const shimmerMatBase = new THREE.MeshBasicMaterial({
     color: 0xffb357,
     transparent: true,
-    opacity: 0.32,
+    opacity: 0.34,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
 
-  for (let i = 0; i < 18; i++) {
-    const t = i / 17;
+  for (let i = 0; i < 20; i++) {
+    const t = i / 19;
     const z = -48 + t * 44;
-    const width = 4.6 - t * 2.2 + Math.sin(i * 1.7) * 0.6;
+    const width = 4.8 - t * 2.2 + Math.sin(i * 1.7) * 0.65;
     const length = 0.75 + (1 - t) * 1.25;
     const mat = shimmerMatBase.clone();
     mat.color.setHex(i % 3 === 0 ? 0xffd584 : 0xff9847);
@@ -162,9 +178,8 @@ export function createScene(THREE, { raster2d }) {
     shimmerStrips.push({
       mesh: strip,
       baseX: strip.position.x,
-      baseScaleX: 1,
       phase: i * 0.65,
-      baseOpacity: 0.16 + (1 - t) * 0.28,
+      baseOpacity: 0.18 + (1 - t) * 0.28,
     });
   }
 
@@ -198,6 +213,20 @@ export function createScene(THREE, { raster2d }) {
   bank.receiveShadow = true;
   group.add(bank);
 
+  // Distant misty side bank peninsula for the silhouetted marsh deer
+  const mistyBankMat = new THREE.MeshStandardMaterial({
+    color: 0x262139,
+    roughness: 0.95,
+  });
+  const mistyBank = new THREE.Mesh(
+    new THREE.CylinderGeometry(4.2, 5.4, 0.7, 16),
+    mistyBankMat
+  );
+  mistyBank.position.set(7.8, 0.02, -16.2);
+  mistyBank.scale.set(1.25, 1.0, 0.78);
+  mistyBank.receiveShadow = true;
+  group.add(mistyBank);
+
   // Distant dark violet shoreline across the river
   const farShore = new THREE.Mesh(
     new THREE.BoxGeometry(120, 2.2, 8),
@@ -230,15 +259,16 @@ export function createScene(THREE, { raster2d }) {
     group.add(stone);
   }
 
-  // --- Silhouetted Tropical Palm Trees Framing the Riverbank ---
+  // --- Silhouetted Swaying Tropical Palm Trees Framing the Riverbank ---
   const animatedModels = [];
+  const swayingTrees = [];
   const treePlacements = [
-    { x: -8.6, y: 0.25, z: -0.6, size: 8.8, rotY: 0.4 },
-    { x: -11.4, y: 0.35, z: 3.4, size: 10.2, rotY: 1.5 },
-    { x: 8.8, y: 0.25, z: -1.1, size: 9.2, rotY: -0.7 },
-    { x: 11.6, y: 0.35, z: 2.9, size: 10.4, rotY: 2.3 },
-    { x: -15.5, y: 0.15, z: -12.0, size: 11.0, rotY: 0.9 },
-    { x: 16.0, y: 0.15, z: -14.5, size: 11.2, rotY: -1.4 },
+    { x: -8.6, y: 0.25, z: -0.6, size: 8.8, rotY: 0.4, phase: 0.0 },
+    { x: -11.4, y: 0.35, z: 3.4, size: 10.2, rotY: 1.5, phase: 1.1 },
+    { x: 8.8, y: 0.25, z: -1.1, size: 9.2, rotY: -0.7, phase: 2.2 },
+    { x: 11.6, y: 0.35, z: 2.9, size: 10.4, rotY: 2.3, phase: 3.0 },
+    { x: -15.5, y: 0.15, z: -12.0, size: 11.0, rotY: 0.9, phase: 1.7 },
+    { x: 16.0, y: 0.15, z: -14.5, size: 11.2, rotY: -1.4, phase: 2.6 },
   ];
 
   for (const tp of treePlacements) {
@@ -252,6 +282,7 @@ export function createScene(THREE, { raster2d }) {
     tree.container.position.set(tp.x, tp.y, tp.z);
     group.add(tree.container);
     animatedModels.push(tree);
+    swayingTrees.push({ container: tree.container, phase: tp.phase });
   }
 
   // --- Swaying Reeds & Cattails Along the Bank ---
@@ -306,12 +337,12 @@ export function createScene(THREE, { raster2d }) {
     reedClusters.push({ group: cluster, phase: clusterIdx * 0.9 });
   });
 
-  // --- Cozy Herd of 4 Capybaras Huddled Peacefully Together (3/4 toward camera) ---
+  // --- Lively Huddled Herd of 4 Capybaras (3 Adults + 1 Playful Baby) ---
   const capySpecs = [
-    { x: -0.9, y: 0.33, z: 3.55, targetSize: 2.3, rotY: 0.45, phase: 0.0 },
-    { x: 1.05, y: 0.33, z: 3.25, targetSize: 2.0, rotY: -0.5, phase: 1.4 },
-    { x: -2.25, y: 0.35, z: 4.35, targetSize: 1.8, rotY: 0.62, phase: 2.7 },
-    { x: 0.12, y: 0.34, z: 4.5, targetSize: 1.1, rotY: -0.18, phase: 3.9 },
+    { x: -1.05, y: 0.33, z: 3.5, targetSize: 2.3, rotY: 0.48, phase: 0.0, isBaby: false },
+    { x: 1.15, y: 0.33, z: 3.25, targetSize: 2.0, rotY: -0.52, phase: 1.4, isBaby: false },
+    { x: -2.35, y: 0.35, z: 4.35, targetSize: 1.85, rotY: 0.68, phase: 2.7, isBaby: false },
+    { x: 0.08, y: 0.34, z: 4.35, targetSize: 1.1, rotY: -0.15, phase: 3.9, isBaby: true },
   ];
 
   const herd = [];
@@ -321,31 +352,83 @@ export function createScene(THREE, { raster2d }) {
       groundToZero: true,
       rotationY: spec.rotY,
       emissiveColor: 0x3a2414,
-      emissiveIntensity: 0.16,
+      emissiveIntensity: 0.18,
       roughnessOverride: 0.78,
-      timeScale: 0.65,
+      timeScale: spec.isBaby ? 1.05 : 0.7,
     });
     capy.container.position.set(spec.x, spec.y, spec.z);
     group.add(capy.container);
     animatedModels.push(capy);
     herd.push({
       container: capy.container,
+      baseX: spec.x,
       baseY: spec.y,
+      baseZ: spec.z,
       baseRotY: spec.rotY,
       phase: spec.phase,
+      isBaby: spec.isBaby,
     });
   }
 
-  // --- 3D Glowing Firefly Particle Cloud ---
-  const fireflyCount = 150;
+  // --- 3 Animated Storks Flying Home Across the Glowing Sunset Sky ---
+  const storkSpecs = [
+    { startX: 20, endX: -24, baseY: 9.2, baseZ: -25.0, phase: 0.0, timeScale: 1.0 },
+    { startX: 23.8, endX: -20.2, baseY: 10.3, baseZ: -28.2, phase: 1.1, timeScale: 0.92 },
+    { startX: 22.6, endX: -21.4, baseY: 8.3, baseZ: -22.5, phase: 2.3, timeScale: 1.08 },
+  ];
+
+  const storks = [];
+  for (const sp of storkSpecs) {
+    const stork = loadGLBModel('./assets/models/bird.glb', {
+      targetSize: 1.9,
+      groundToZero: false,
+      rotationY: -Math.PI / 2,
+      preferredClip: 'storkFly_B_',
+      timeScale: sp.timeScale,
+      emissiveColor: 0x4a2818,
+      emissiveIntensity: 0.24,
+      roughnessOverride: 0.82,
+    });
+    stork.container.position.set(sp.startX, sp.baseY, sp.baseZ);
+    group.add(stork.container);
+    animatedModels.push(stork);
+    storks.push({ container: stork.container, ...sp });
+  }
+
+  // --- Rigged Marsh Deer Silhouetted Gently on the Distant Misty Bank ---
+  const marshDeer = loadGLBModel('./assets/models/deer_animated.glb', {
+    targetSize: 2.3,
+    groundToZero: true,
+    rotationY: -1.15,
+    preferredClip: 'Idle',
+    timeScale: 0.85,
+    tintColor: 0x2c243d,
+    emissiveColor: 0x3b2218,
+    emissiveIntensity: 0.16,
+    roughnessOverride: 0.88,
+  });
+  marshDeer.container.position.set(7.5, 0.34, -16.0);
+  group.add(marshDeer.container);
+  animatedModels.push(marshDeer);
+
+  // --- Dense Pulsing 3D Firefly Cloud Swirling Around Herd & Water ---
+  const fireflyCount = 260;
   const fireflyPositions = new Float32Array(fireflyCount * 3);
   const fireflyColors = new Float32Array(fireflyCount * 3);
   const fireflyData = [];
 
   for (let i = 0; i < fireflyCount; i++) {
-    const x = (Math.random() - 0.5) * 24;
-    const y = 0.55 + Math.random() * 5.2;
-    const z = -10 + Math.random() * 19;
+    const nearHerd = i < 110;
+    const x = nearHerd
+      ? (Math.random() - 0.5) * 9.5
+      : (Math.random() - 0.5) * 28;
+    const y = nearHerd
+      ? 0.55 + Math.random() * 3.4
+      : 0.5 + Math.random() * 5.8;
+    const z = nearHerd
+      ? 1.2 + Math.random() * 5.8
+      : -16 + Math.random() * 25;
+
     fireflyPositions[i * 3] = x;
     fireflyPositions[i * 3 + 1] = y;
     fireflyPositions[i * 3 + 2] = z;
@@ -358,13 +441,12 @@ export function createScene(THREE, { raster2d }) {
       baseX: x,
       baseY: y,
       baseZ: z,
-      driftAmpX: 0.25 + Math.random() * 0.65,
-      driftAmpY: 0.18 + Math.random() * 0.45,
-      driftAmpZ: 0.2 + Math.random() * 0.5,
-      speed: 0.45 + Math.random() * 0.85,
-      pulseSpeed: 1.4 + Math.random() * 2.4,
+      swirlRadius: nearHerd ? 0.35 + Math.random() * 0.75 : 0.45 + Math.random() * 0.95,
+      driftAmpY: 0.2 + Math.random() * 0.5,
+      speed: 0.5 + Math.random() * 0.95,
+      pulseSpeed: 1.5 + Math.random() * 2.6,
       phase: Math.random() * Math.PI * 2,
-      warmTint: Math.random() * 0.2,
+      warmTint: Math.random() * 0.22,
     });
   }
 
@@ -379,10 +461,10 @@ export function createScene(THREE, { raster2d }) {
   );
   const fireflyMat = new THREE.PointsMaterial({
     map: fireflyTex,
-    size: 0.42,
+    size: 0.44,
     vertexColors: true,
     transparent: true,
-    opacity: 0.95,
+    opacity: 0.96,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
@@ -395,17 +477,59 @@ export function createScene(THREE, { raster2d }) {
     const t = Math.max(0, Math.min(1, localTime / Math.max(duration, 0.001)));
     const ease = 0.5 - 0.5 * Math.cos(t * Math.PI);
 
-    // Update GLB animations
+    // Update all GLB skeletal/keyframe animations
     for (const m of animatedModels) {
       m.update(dt);
     }
 
-    // Gentle breathing / settling motion for the huddled capybaras
+    // Expressive cozy herd motion: adults breathing/nodding/turning toward each other, baby playfully waddling & nuzzling
     for (const member of herd) {
-      const breath = Math.sin(localTime * 1.45 + member.phase);
-      member.container.position.y = member.baseY + breath * 0.012;
-      member.container.scale.setScalar(1.0 + breath * 0.008);
+      if (member.isBaby) {
+        const waddleCycle = localTime * 0.72;
+        const offsetX = Math.sin(waddleCycle) * 0.78;
+        const offsetZ = Math.sin(waddleCycle * 2.0) * 0.28;
+        const hop = Math.abs(Math.sin(localTime * 4.4)) * 0.045;
+
+        member.container.position.set(
+          member.baseX + offsetX,
+          member.baseY + hop,
+          member.baseZ + offsetZ
+        );
+        // Turn gently toward whichever adult the baby is nuzzling
+        const dirSign = Math.cos(waddleCycle);
+        member.container.rotation.y = member.baseRotY + dirSign * 0.42;
+        member.container.rotation.z = Math.sin(localTime * 4.4) * 0.065;
+        member.container.rotation.x = Math.sin(localTime * 2.6) * 0.045;
+      } else {
+        const breath = Math.sin(localTime * 1.55 + member.phase);
+        const nod = Math.sin(localTime * 1.05 + member.phase * 1.4);
+        const turn = Math.sin(localTime * 0.55 + member.phase * 0.9);
+
+        member.container.position.y = member.baseY + breath * 0.016;
+        member.container.scale.set(
+          1.0 + breath * 0.008,
+          1.0 + breath * 0.014,
+          1.0 + breath * 0.008
+        );
+        member.container.rotation.x = nod * 0.045;
+        member.container.rotation.y = member.baseRotY + turn * 0.14;
+        member.container.rotation.z = Math.cos(localTime * 0.8 + member.phase) * 0.022;
+      }
     }
+
+    // 3 storks gliding home across the glowing purple-gold sunset sky
+    for (const s of storks) {
+      const flightT = (t * 0.92 + (s.phase * 0.03)) % 1.0;
+      const sx = s.startX + (s.endX - s.startX) * flightT;
+      const sy = s.baseY + Math.sin(localTime * 1.15 + s.phase) * 0.45;
+      const sz = s.baseZ + Math.cos(localTime * 0.65 + s.phase) * 0.8;
+      s.container.position.set(sx, sy, sz);
+      s.container.rotation.z = Math.sin(localTime * 0.9 + s.phase) * 0.07;
+      s.container.rotation.x = Math.cos(localTime * 1.15 + s.phase) * 0.04;
+    }
+
+    // Gentle twilight silhouette poise for the marsh deer on the distant misty bank
+    marshDeer.container.rotation.y = Math.sin(localTime * 0.35) * 0.08;
 
     // Gentle ripples on the twilight river
     const wPos = waterGeo.attributes.position;
@@ -413,70 +537,87 @@ export function createScene(THREE, { raster2d }) {
       const wx = wPos.getX(i);
       const wz = wPos.getZ(i);
       const wave =
-        Math.sin(wx * 0.28 + localTime * 1.1) * 0.045 +
-        Math.cos(wz * 0.34 - localTime * 0.9) * 0.035;
+        Math.sin(wx * 0.28 + localTime * 1.15) * 0.048 +
+        Math.cos(wz * 0.34 - localTime * 0.92) * 0.036;
       wPos.setY(i, waterBaseY[i] + wave);
     }
     wPos.needsUpdate = true;
 
     // Shimmering golden reflection path across the water
     for (const s of shimmerStrips) {
-      const shimmer = 0.5 + 0.5 * Math.sin(localTime * 2.1 + s.phase);
-      s.mesh.position.x = s.baseX + Math.sin(localTime * 0.9 + s.phase) * 0.35;
-      s.mesh.scale.x = 0.85 + shimmer * 0.32;
-      s.mesh.material.opacity = s.baseOpacity * (0.62 + shimmer * 0.55);
+      const shimmer = 0.5 + 0.5 * Math.sin(localTime * 2.2 + s.phase);
+      s.mesh.position.x = s.baseX + Math.sin(localTime * 0.95 + s.phase) * 0.38;
+      s.mesh.scale.x = 0.85 + shimmer * 0.34;
+      s.mesh.material.opacity = s.baseOpacity * (0.62 + shimmer * 0.56);
     }
 
-    // Subtle sunset halo pulse
-    sunHalo.material.opacity = 0.68 + Math.sin(localTime * 0.8) * 0.06;
+    // Subtle sunset halo pulse & warm herd light flicker
+    sunHalo.material.opacity = 0.68 + Math.sin(localTime * 0.8) * 0.07;
+    herdWarmth.intensity = 1.8 + Math.sin(localTime * 1.6) * 0.14;
 
-    // Soft evening breeze in the reeds
+    // Twinkling twilight stars
+    const sCol = starGeo.attributes.color;
+    for (let i = 0; i < starCount; i++) {
+      const m = starMeta[i];
+      const twinkle = 0.52 + 0.48 * Math.sin(localTime * m.speed + m.phase);
+      sCol.setXYZ(i, m.baseR * twinkle, m.baseG * twinkle, m.baseB * twinkle);
+    }
+    sCol.needsUpdate = true;
+
+    // Soft evening breeze in the silhouetted palms and reeds
+    for (const tree of swayingTrees) {
+      tree.container.rotation.z = Math.sin(localTime * 0.72 + tree.phase) * 0.022;
+      tree.container.rotation.x = Math.cos(localTime * 0.54 + tree.phase) * 0.014;
+    }
     for (const rc of reedClusters) {
-      rc.group.rotation.z = Math.sin(localTime * 1.15 + rc.phase) * 0.045;
-      rc.group.rotation.x = Math.cos(localTime * 0.85 + rc.phase) * 0.025;
+      rc.group.rotation.z = Math.sin(localTime * 1.18 + rc.phase) * 0.05;
+      rc.group.rotation.x = Math.cos(localTime * 0.88 + rc.phase) * 0.028;
     }
 
-    // Drifting & pulsing 3D fireflies
+    // Dense swirling & pulsing 3D fireflies
     const fPos = fireflyGeo.attributes.position;
     const fCol = fireflyGeo.attributes.color;
     for (let i = 0; i < fireflyCount; i++) {
       const d = fireflyData[i];
-      const fx = d.baseX + Math.sin(localTime * d.speed + d.phase) * d.driftAmpX;
+      const angle = localTime * d.speed + d.phase;
+      const fx = d.baseX + Math.cos(angle) * d.swirlRadius;
       const fy =
         d.baseY +
-        Math.sin(localTime * d.speed * 0.8 + d.phase * 1.3) * d.driftAmpY +
-        Math.sin(localTime * 0.25 + d.phase) * 0.15;
-      const fz = d.baseZ + Math.cos(localTime * d.speed * 0.7 + d.phase) * d.driftAmpZ;
+        Math.sin(angle * 0.85 + d.phase * 0.7) * d.driftAmpY +
+        Math.sin(localTime * 0.3 + d.phase) * 0.18;
+      const fz = d.baseZ + Math.sin(angle * 0.75) * d.swirlRadius;
       fPos.setXYZ(i, fx, fy, fz);
 
-      const pulse = 0.28 + 0.72 * Math.pow(0.5 + 0.5 * Math.sin(localTime * d.pulseSpeed + d.phase), 1.6);
-      fCol.setXYZ(i, pulse, pulse * (0.9 - d.warmTint), pulse * 0.36);
+      const pulse =
+        0.24 +
+        0.76 * Math.pow(0.5 + 0.5 * Math.sin(localTime * d.pulseSpeed + d.phase), 1.5);
+      fCol.setXYZ(i, pulse, pulse * (0.92 - d.warmTint), pulse * 0.34);
     }
     fPos.needsUpdate = true;
     fCol.needsUpdate = true;
 
-    // Slow, serene pull-back and gentle rise camera ending on a wide twilight portrait
-    const camX = 0.55 + (-0.35 - 0.55) * ease;
-    const camY = 2.1 + (3.65 - 2.1) * ease;
-    const camZ = 8.4 + (13.6 - 8.4) * ease;
+    // Serene sweeping pull-back and gentle rise camera ending on a wide twilight portrait
+    const camX = 0.65 + (-0.45 - 0.65) * ease;
+    const camY = 2.05 + (3.75 - 2.05) * ease;
+    const camZ = 8.3 + (13.8 - 8.3) * ease;
     camera.position.set(camX, camY, camZ);
 
-    const lookX = -0.15 + (-0.35 - -0.15) * ease;
-    const lookY = 1.25 + (1.75 - 1.25) * ease;
-    const lookZ = 3.1 + (0.2 - 3.1) * ease;
+    const lookX = -0.15 + (-0.3 - -0.15) * ease;
+    const lookY = 1.25 + (1.85 - 1.25) * ease;
+    const lookZ = 3.1 + (-0.2 - 3.1) * ease;
     camera.lookAt(lookX, lookY, lookZ);
   }
 
   return {
     id: 'scene5',
-    title: 'Golden Dusk & Fireflies',
+    title: 'Hoàng Hôn & Đom Đóm',
     subtitle:
-      'When twilight settles over the river, the herd gathers together as fireflies drift into the warm evening sky.',
+      'Khi hoàng hôn buông xuống mặt sông, cả đàn capybara quây quần bên nhau giữa bầu trời lung linh ánh đom đóm.',
     callout: {
-      heading: 'Social Herd Life',
-      sublabel: 'Pantanal Twilight',
-      metric: '10–20',
-      fact: 'Capybaras huddle together at dusk in tight-knit groups of ten to twenty for warmth and safety.',
+      heading: 'Đời Sống Bầy Đàn',
+      sublabel: 'Hoàng Hôn Pantanal',
+      metric: '10–20 con',
+      fact: 'Vào lúc chạng vạng, capybara thường quây quần thành bầy để giữ ấm và bảo vệ nhau.',
     },
     atmosphere: 'fireflies',
     skyColor: 0x1c1b3a,

@@ -94,7 +94,7 @@ function formatTime(sec) {
 
 function togglePlay(forceState) {
   isPlaying = typeof forceState === 'boolean' ? forceState : !isPlaying;
-  btnPlay.textContent = isPlaying ? '⏸ Pause' : '▶ Play';
+  btnPlay.textContent = isPlaying ? '⏸ Tạm dừng' : '▶ Tiếp tục';
   if (isPlaying) {
     startOverlay.classList.add('hidden');
     audio.start();
@@ -115,7 +115,7 @@ btnRestart.addEventListener('click', () => {
 
 btnMute.addEventListener('click', () => {
   audio.setMuted(!audio.muted);
-  btnMute.textContent = audio.muted ? '🔇 Muted' : '🔊 Audio';
+  btnMute.textContent = audio.muted ? '🔇 Đã tắt tiếng' : '🔊 Âm thanh';
 });
 
 slider.addEventListener('input', (e) => {
@@ -163,14 +163,14 @@ btnRecord.addEventListener('click', () => {
     a.click();
     URL.revokeObjectURL(url);
     btnRecord.classList.remove('recording');
-    btnRecord.textContent = '⏺ Export WebM';
+    btnRecord.textContent = '⏺ Xuất WebM';
     exportCanvas = null;
     exportCtx = null;
   };
 
   mediaRecorder.start();
   btnRecord.classList.add('recording');
-  btnRecord.textContent = '⏹ Stop & Save WebM';
+  btnRecord.textContent = '⏹ Dừng & Tải WebM';
   if (!isPlaying) {
     currentTime = 0;
     togglePlay(true);

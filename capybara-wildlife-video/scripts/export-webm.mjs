@@ -28,11 +28,11 @@ const outPath = path.resolve(rootDir, getArg('--out', 'output/capybara-in-the-wi
 const enableVoiceover = !process.argv.includes('--no-voiceover');
 
 const NARRATIONS = [
-  { startMs: 1600, text: 'As golden light breaks over the Pantanal wetlands, a capybara family greets the morning along the misty riverbank.' },
-  { startMs: 13600, text: 'With webbed feet and eyes perched high on their heads, capybaras glide effortlessly through cool emerald waters.' },
-  { startMs: 25600, text: 'Known as nature\'s gentlest host, a calm capybara rests on the mossy shore while wetland birds perch peacefully on its back.' },
-  { startMs: 37600, text: 'In this shared tropical sanctuary, capybaras graze in harmony beside sunbathing caimans and swaying palms.' },
-  { startMs: 49600, text: 'When twilight settles over the river, the herd gathers together as fireflies drift into the warm evening sky.' },
+  { startMs: 1600, text: 'Khi ánh bình minh vàng rực lan tỏa khắp đầm lầy Pantanal, gia đình chuột lang nước capybara vui vẻ dạo bước bên bờ sông mờ sương.' },
+  { startMs: 13600, text: 'Nhờ đôi chân có màng và đôi mắt nằm cao trên đầu, đàn capybara bơi lội uyển chuyển giữa làn nước ngọc bích mát lành.' },
+  { startMs: 25600, text: 'Được mệnh danh là người bạn hiền hòa nhất tự nhiên, chú capybara thảnh thơi đón những chú chim rực rỡ đậu ngay trên lưng mình.' },
+  { startMs: 37600, text: 'Trong khu bảo tồn nhiệt đới chung này, capybara ung dung gặm cỏ ngay cạnh cá sấu caiman phơi nắng dưới hàng cọ đung đưa.' },
+  { startMs: 49600, text: 'Khi hoàng hôn buông xuống mặt sông, cả đàn capybara quây quần bên nhau giữa bầu trời lung linh ánh đom đóm.' },
 ];
 
 const MIME_TYPES = {
@@ -83,7 +83,7 @@ function generateVoiceoverClips(tempDir) {
     if (item.startMs >= durationSec * 1000) break;
     const aiffPath = path.join(tempDir, `vo_${i}.aiff`);
     try {
-      execFileSync('say', ['-v', 'Samantha', '-r', '168', '-o', aiffPath, item.text], { stdio: 'pipe' });
+      execFileSync('say', ['-v', 'Linh', '-r', '175', '-o', aiffPath, item.text], { stdio: 'pipe' });
       clips.push({ path: aiffPath, startMs: item.startMs });
     } catch {
       return [];

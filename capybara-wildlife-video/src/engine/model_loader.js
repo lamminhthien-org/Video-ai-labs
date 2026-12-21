@@ -7,6 +7,36 @@ const loader = new GLTFLoader();
 loader.setMeshoptDecoder(MeshoptDecoder);
 const gltfCache = new Map();
 const pendingLoads = [];
+let cachedFurBump = null;
+
+function getFurBumpTexture() {
+  if (cachedFurBump || typeof document === 'undefined') return cachedFurBump;
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#808080';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 4200; i++) {
+    const x = Math.random() * 256;
+    const y = Math.random() * 256;
+    const len = 4 + Math.random() * 10;
+    const shade = Math.floor(85 + Math.random() * 145);
+    g.strokeStyle = `rgb(${shade},${shade},${shade})`;
+    g.lineWidth = 0.9 + Math.random() * 0.8;
+    g.beginPath();
+    g.moveTo(x, y);
+    g.lineTo(x + (Math.random() - 0.5) * 2.5, y + len);
+    g.stroke();
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(6, 6);
+  tex.needsUpdate = true;
+  cachedFurBump = tex;
+  return tex;
+}
 
 export function whenAllModelsReady() {
   return Promise.allSettled(pendingLoads);
@@ -129,6 +159,17 @@ export function loadGLBModel(url, options = {}) {
           }
           if (metalnessOverride !== null && 'metalness' in mat) {
             mat.metalness = metalnessOverride;
+          }
+          // Give capybara models a soft, matte furry surface instead of shiny clay
+          if (url.includes('capybara') && 'roughness' in mat) {
+            mat.roughness = 0.96;
+            if ('metalness' in mat) mat.metalness = 0.0;
+            const furBump = getFurBumpTexture();
+            if (furBump) {
+              mat.bumpMap = furBump;
+              mat.bumpScale = 0.055;
+            }
+            mat.needsUpdate = true;
           }
           return mat;
         });

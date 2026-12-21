@@ -13,7 +13,8 @@ description: >-
 Use this skill to create self-contained, cinematic, multi-scene animated videos rendered directly in HTML for **any subject domain** — **history, literature, travel, world documentaries, news explainers, science, education, or nature/wildlife**.
 
 Every video combines:
-- **Three.js 3D Scenes & Real 3D Models (GLB/GLTF)**: Use **real 3D models (`.glb`/`.gltf`, e.g., Blender-exported or CC0/CC-BY assets)** via `GLTFLoader` for complex organic subjects (animals, humans, characters, vehicles, detailed landmarks) instead of crude procedural geometry; reserve procedural Three.js code for environments, terrain, water, skyboxes, particles, and custom GLSL shaders.
+- **Default Language — Vietnamese (`vi`)**: Unless the user explicitly requests another language, generate all UI labels, opening/closing titles, chapter titles, callout/fact cards, kinetic subtitles, and voiceover narration in **natural, expressive Vietnamese** (using macOS `say -v Linh` or equivalent Vietnamese TTS for headless WebM export).
+- **Three.js 3D Scenes & Rigged/Animated 3D Models (GLB/GLTF)**: Always prioritize **rigged 3D models with embedded skeletal animations (`animations.length > 0`: Walk, Idle, Swim, Fly)** via `GLTFLoader` + `AnimationMixer` over static sculpted meshes so characters and animals never look frozen or statue-like; reserve procedural Three.js code for living environments, terrain, animated water, skyboxes, particles, and custom GLSL shaders.
 - **2D Canvas Raster Graphics & Kinetic Typography**: Procedural textures, animated title reveals, dynamic lower-thirds, callout/fact cards, kinetic word-highlighted subtitles, and topic-matched atmospheric particles.
 - **Layered Audio (Ambience + SFX + Voiceover Narration)**: Procedural Web Audio soundscapes, scene-specific illustrative SFX, and optional **TTS/voiceover narration** mixed with automatic background ducking.
 - **Audio-Muxed WebM Export**: Browser `MediaRecorder` (`video+audio`) and headless CLI export (`Playwright` + `FFmpeg` -> `VP9 + Opus`).
@@ -103,8 +104,10 @@ export function createScene(THREE, { raster2d }) {
 1. **Clear, Recognizable Hero Subjects & Framing**:
    - **Never frame hero characters, animals, landmarks, or objects solely from behind or in flat silhouette** (unless intentionally dramatic). Use **3/4 front hero angles** or smooth orbiting cameras so key details (faces, eyes with specular catchlights, architectural facades, artifacts, text/diagrams) are crisp and immediately readable.
    - Always pair **key light + cool/warm rim light** so dark subjects never turn into black blobs and bright subjects never blend into bright backgrounds.
-2. **Topic-Matched Atmosphere & Depth**:
-   - Layer 3D depth particles with 2D foreground/midground atmospheric particles in `raster2d.js` tailored to the topic (e.g., falling snow for polar/winter, floating golden dust motes for history/literature, rain/bokeh for city/news, embers for battle/volcano, bubbles for ocean, stars for space).
+2. **Topic-Matched Living Environments, Motion & Depth**:
+   - **Never leave a scene feeling static or frozen**: Every scene must have continuous, layered motion — skeletal-animated hero/companion models (walking, swimming, flying), swaying foliage/reeds/palm fronds, animated water waves/ripples, drifting clouds or sunbeams, and lively ambient wildlife (birds, butterflies, fish, fireflies).
+   - If a specific hero species only has a static `.glb` mesh available, give it **lively locomotion & squash/stretch/head-bob motion** (waddling paths, swimming strokes with wake splashes, playful hops) rather than leaving it parked in one spot.
+   - Layer 3D depth particles with 2D foreground/midground atmospheric particles in `raster2d.js` tailored to the topic (e.g., falling snow for polar/winter, floating golden dust motes/pollen for nature/history, rain/bokeh for city/news, embers for battle/volcano, bubbles for ocean, stars/fireflies for night).
 3. **Kinetic Typography & Motion Graphics (No Static Corner Clutter)**:
    - Never leave static text boxes parked in corners for an entire scene.
    - **Opening & Closing Cards**: Full cinematic title reveal on Scene 1 intro and closing credits on the final scene outro.
