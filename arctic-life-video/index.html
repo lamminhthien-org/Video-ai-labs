@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cuộc Sống Ở Bắc Cực — Three.js + 2D Animation Video</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #050a14;
+      color: #e8f4fc;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #stage-wrapper {
+      position: relative;
+      width: min(96vw, 1280px);
+      aspect-ratio: 16 / 9;
+      background: #071120;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(130, 210, 255, 0.18);
+    }
+
+    #webgl-canvas, #overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #overlay-canvas {
+      pointer-events: none;
+    }
+
+    #start-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 40%, rgba(14, 34, 62, 0.78), rgba(4, 10, 20, 0.94));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 20;
+      transition: opacity 0.6s ease;
+    }
+
+    #start-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #7ee8fa;
+      border: 1px solid rgba(126, 232, 250, 0.35);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(126, 232, 250, 0.08);
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 4.5vw, 54px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(120deg, #ffffff 0%, #a8e6ff 50%, #72f5c8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+
+    .hero-sub {
+      font-size: clamp(13px, 1.5vw, 17px);
+      color: #b7d3e8;
+      max-width: 560px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    #btn-start {
+      margin-top: 8px;
+      padding: 14px 36px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #04101f;
+      background: linear-gradient(135deg, #7ee8fa, #80ffdb);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(126, 232, 250, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #btn-start:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 12px 38px rgba(126, 232, 250, 0.55);
+    }
+
+    #controls {
+      width: min(96vw, 1280px);
+      margin-top: 12px;
+      padding: 10px 16px;
+      background: rgba(12, 24, 42, 0.85);
+      border: 1px solid rgba(130, 210, 255, 0.16);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      backdrop-filter: blur(10px);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #e8f4fc;
+      border: 1px solid rgba(130, 210, 255, 0.2);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(126, 232, 250, 0.18);
+      border-color: rgba(126, 232, 250, 0.5);
+    }
+
+    .ctrl-btn.active {
+      background: rgba(126, 232, 250, 0.28);
+      border-color: #7ee8fa;
+      color: #ffffff;
+    }
+
+    .ctrl-btn.recording {
+      background: rgba(255, 77, 109, 0.35);
+      border-color: #ff4d6d;
+      color: #ffd6de;
+    }
+
+    #timeline-slider {
+      flex: 1;
+      min-width: 140px;
+      accent-color: #7ee8fa;
+      cursor: pointer;
+    }
+
+    #time-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      color: #9ec5e0;
+      min-width: 88px;
+      text-align: right;
+    }
+
+    .scene-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .scene-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(130, 210, 255, 0.14);
+      color: #a8c7df;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .scene-pill:hover {
+      background: rgba(126, 232, 250, 0.15);
+      color: #fff;
+    }
+
+    .scene-pill.active {
+      background: linear-gradient(135deg, rgba(126, 232, 250, 0.3), rgba(128, 255, 219, 0.25));
+      border-color: #7ee8fa;
+      color: #fff;
+      font-weight: 600;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage-wrapper">
+    <canvas id="webgl-canvas"></canvas>
+    <canvas id="overlay-canvas"></canvas>
+
+    <div id="start-overlay">
+      <div class="hero-badge">THREE.JS 3D + 2D RASTER ANIMATION</div>
+      <h1 class="hero-title">CUỘC SỐNG Ở BẮC CỰC</h1>
+      <p class="hero-sub">
+        Hành trình 60 giây khám phá thế giới băng giá của gấu Bắc Cực, cáo tuyết, cú trắng,
+        kỳ lân biển và hải mã dưới ánh cực quang huyền ảo.
+      </p>
+      <button id="btn-start">▶ Bắt Đầu Xem Video</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="controls-row">
+      <button id="btn-play" class="ctrl-btn">⏸ Tạm dừng</button>
+      <button id="btn-restart" class="ctrl-btn">↺ Xem lại</button>
+      <button id="btn-mute" class="ctrl-btn">🔊 Âm thanh</button>
+      <input id="timeline-slider" type="range" min="0" max="60" step="0.05" value="0" />
+      <span id="time-display">00:00 / 01:00</span>
+      <button id="btn-record" class="ctrl-btn">⏺ Xuất WebM</button>
+    </div>
+    <div class="scene-pills" id="scene-pills"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
