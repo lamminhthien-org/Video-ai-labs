@@ -8,16 +8,26 @@ export function createScene(THREE, { raster2d } = {}) {
   const group = new THREE.Group();
 
   // --- Lighting ---
-  const hemiLight = new THREE.HemisphereLight(0xb8dcff, 0x1b3a54, 0.95);
+  const hemiLight = new THREE.HemisphereLight(0xc8e4ff, 0x3b6482, 1.15);
   group.add(hemiLight);
 
   // Crisp low-angle Arctic sunlight
-  const sunLight = new THREE.DirectionalLight(0xfff4e2, 2.2);
+  const sunLight = new THREE.DirectionalLight(0xfff4e2, 2.0);
   sunLight.position.set(28, 22, -18);
   group.add(sunLight);
 
+  // Dedicated warm key light illuminating the walrus colony from the front-3/4 angle
+  const walrusKeyLight = new THREE.DirectionalLight(0xffead2, 1.85);
+  walrusKeyLight.position.set(8, 10, 18);
+  group.add(walrusKeyLight);
+
+  // Warm close fill light right over the ice shelf so walrus faces & tusks pop
+  const shelfFillLight = new THREE.PointLight(0xffe6cc, 2.4, 22, 1.4);
+  shelfFillLight.position.set(-1.5, 4.5, 8.5);
+  group.add(shelfFillLight);
+
   // Cool glacial rim light for faceted icebergs
-  const rimLight = new THREE.DirectionalLight(0x6ec6ff, 0.9);
+  const rimLight = new THREE.DirectionalLight(0x6ec6ff, 0.95);
   rimLight.position.set(-24, 10, 20);
   group.add(rimLight);
 
@@ -262,36 +272,80 @@ export function createScene(THREE, { raster2d } = {}) {
   }
 
   // --- Procedural 3D Walrus Builder ---
+  function createCurvedTuskGeometry(length, baseRadius) {
+    const curve = new THREE.QuadraticBezierCurve3(
+      new THREE.Vector3(0, 0, 0),
+      new THREE.Vector3(0, -length * 0.52, length * 0.14),
+      new THREE.Vector3(0, -length, -length * 0.06)
+    );
+    const tubularSegments = 10;
+    const radialSegments = 8;
+    const geo = new THREE.TubeGeometry(curve, tubularSegments, baseRadius, radialSegments, false);
+    const pos = geo.attributes.position;
+    const v = new THREE.Vector3();
+    for (let i = 0; i <= tubularSegments; i++) {
+      const t = i / tubularSegments;
+      const center = curve.getPoint(t);
+      // Smoothly taper from full baseRadius to a sharp ivory tip
+      const scale = Math.max(0.08, Math.pow(1 - t, 0.85));
+      for (let j = 0; j <= radialSegments; j++) {
+        const idx = i * (radialSegments + 1) + j;
+        v.fromBufferAttribute(pos, idx);
+        v.sub(center).multiplyScalar(scale).add(center);
+        pos.setXYZ(idx, v.x, v.y, v.z);
+      }
+    }
+    geo.computeVertexNormals();
+    return geo;
+  }
+
   function createWalrus({
     scale = 1.0,
-    color = 0x6b5850,
-    tuskLength = 0.58,
+    color = 0x8a6450,
+    tuskLength = 0.78,
     phase = 0,
   } = {}) {
     const root = new THREE.Group();
+    const baseCol = new THREE.Color(color);
     const skinMat = new THREE.MeshStandardMaterial({
-      color,
-      roughness: 0.72,
+      color: baseCol,
+      emissive: baseCol.clone().multiplyScalar(0.14),
+      roughness: 0.62,
       metalness: 0.04,
       flatShading: true,
     });
     const darkSkinMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color(color).multiplyScalar(0.78),
-      roughness: 0.75,
+      color: baseCol.clone().multiplyScalar(0.8),
+      emissive: baseCol.clone().multiplyScalar(0.1),
+      roughness: 0.68,
+      flatShading: true,
+    });
+    const muzzleMat = new THREE.MeshStandardMaterial({
+      color: baseCol.clone().lerp(new THREE.Color(0xcfa98e), 0.36),
+      emissive: baseCol.clone().multiplyScalar(0.16),
+      roughness: 0.65,
       flatShading: true,
     });
     const tuskMat = new THREE.MeshStandardMaterial({
-      color: 0xf5efe0,
-      roughness: 0.25,
-      metalness: 0.05,
+      color: 0xfff7e2,
+      emissive: 0x4a3f2d,
+      emissiveIntensity: 0.25,
+      roughness: 0.22,
+      metalness: 0.06,
     });
     const eyeMat = new THREE.MeshStandardMaterial({
-      color: 0x111114,
-      roughness: 0.15,
+      color: 0x0b0d12,
+      roughness: 0.08,
+      metalness: 0.25,
+    });
+    const catchlightMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
     });
     const whiskerMat = new THREE.MeshStandardMaterial({
-      color: 0xd8cfc2,
-      roughness: 0.8,
+      color: 0xf6efe2,
+      emissive: 0x4a4338,
+      emissiveIntensity: 0.28,
+      roughness: 0.7,
     });
 
     // Plump body group (animated for breathing)
@@ -299,17 +353,17 @@ export function createScene(THREE, { raster2d } = {}) {
     root.add(bodyGroup);
 
     // Main torso
-    const torsoGeo = new THREE.SphereGeometry(0.78, 12, 10);
+    const torsoGeo = new THREE.SphereGeometry(0.8, 12, 10);
     const torso = new THREE.Mesh(torsoGeo, skinMat);
-    torso.scale.set(0.95, 0.78, 1.55);
-    torso.position.set(0, 0.52, 0);
+    torso.scale.set(0.96, 0.8, 1.52);
+    torso.position.set(0, 0.54, 0);
     bodyGroup.add(torso);
 
     // Thick neck / shoulders
-    const shoulderGeo = new THREE.SphereGeometry(0.64, 10, 8);
+    const shoulderGeo = new THREE.SphereGeometry(0.66, 10, 8);
     const shoulder = new THREE.Mesh(shoulderGeo, skinMat);
-    shoulder.scale.set(0.92, 0.88, 1.0);
-    shoulder.position.set(0, 0.62, 0.78);
+    shoulder.scale.set(0.94, 0.9, 1.0);
+    shoulder.position.set(0, 0.66, 0.78);
     bodyGroup.add(shoulder);
 
     // Tapered hindquarters
@@ -320,90 +374,103 @@ export function createScene(THREE, { raster2d } = {}) {
     bodyGroup.add(rear);
 
     // Rear tail flippers
-    const tailFlipperGeo = new THREE.BoxGeometry(0.32, 0.1, 0.55);
+    const tailFlipperGeo = new THREE.SphereGeometry(0.28, 8, 6);
     const leftTail = new THREE.Mesh(tailFlipperGeo, darkSkinMat);
-    leftTail.position.set(-0.22, 0.14, -1.48);
-    leftTail.rotation.y = 0.32;
+    leftTail.scale.set(0.65, 0.22, 1.35);
+    leftTail.position.set(-0.24, 0.14, -1.48);
+    leftTail.rotation.y = 0.35;
     bodyGroup.add(leftTail);
 
     const rightTail = new THREE.Mesh(tailFlipperGeo, darkSkinMat);
-    rightTail.position.set(0.22, 0.14, -1.48);
-    rightTail.rotation.y = -0.32;
+    rightTail.scale.set(0.65, 0.22, 1.35);
+    rightTail.position.set(0.24, 0.14, -1.48);
+    rightTail.rotation.y = -0.35;
     bodyGroup.add(rightTail);
 
-    // Front flippers
-    const frontFlipperGeo = new THREE.BoxGeometry(0.62, 0.12, 0.38);
+    // Expressive front flippers (sculpted paddles)
+    const frontFlipperGeo = new THREE.SphereGeometry(0.36, 9, 7);
     const leftFlipper = new THREE.Mesh(frontFlipperGeo, darkSkinMat);
-    leftFlipper.position.set(-0.76, 0.16, 0.55);
-    leftFlipper.rotation.set(0.08, 0.35, -0.18);
+    leftFlipper.scale.set(1.35, 0.24, 0.78);
+    leftFlipper.position.set(-0.78, 0.18, 0.58);
+    leftFlipper.rotation.set(0.1, 0.42, -0.2);
     bodyGroup.add(leftFlipper);
 
     const rightFlipper = new THREE.Mesh(frontFlipperGeo, darkSkinMat);
-    rightFlipper.position.set(0.76, 0.16, 0.55);
-    rightFlipper.rotation.set(0.08, -0.35, 0.18);
+    rightFlipper.scale.set(1.35, 0.24, 0.78);
+    rightFlipper.position.set(0.78, 0.18, 0.58);
+    rightFlipper.rotation.set(0.1, -0.42, 0.2);
     bodyGroup.add(rightFlipper);
 
     // Head group
     const headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.82, 1.18);
+    headGroup.position.set(0, 0.88, 1.2);
     bodyGroup.add(headGroup);
 
-    const craniumGeo = new THREE.SphereGeometry(0.42, 10, 8);
+    const craniumGeo = new THREE.SphereGeometry(0.45, 11, 9);
     const cranium = new THREE.Mesh(craniumGeo, skinMat);
-    cranium.scale.set(0.95, 0.88, 1.05);
+    cranium.scale.set(0.98, 0.9, 1.06);
     headGroup.add(cranium);
 
-    // Prominent whiskered snout pads (two rounded cheeks)
-    const snoutPadGeo = new THREE.SphereGeometry(0.22, 8, 8);
-    const leftPad = new THREE.Mesh(snoutPadGeo, darkSkinMat);
-    leftPad.position.set(-0.14, -0.12, 0.34);
-    leftPad.scale.set(0.95, 0.85, 0.9);
+    // Plump rounded snout / muzzle pads (two prominent cheeks + nose bridge)
+    const snoutPadGeo = new THREE.SphereGeometry(0.26, 9, 8);
+    const leftPad = new THREE.Mesh(snoutPadGeo, muzzleMat);
+    leftPad.position.set(-0.16, -0.1, 0.36);
+    leftPad.scale.set(0.98, 0.88, 0.92);
     headGroup.add(leftPad);
 
-    const rightPad = new THREE.Mesh(snoutPadGeo, darkSkinMat);
-    rightPad.position.set(0.14, -0.12, 0.34);
-    rightPad.scale.set(0.95, 0.85, 0.9);
+    const rightPad = new THREE.Mesh(snoutPadGeo, muzzleMat);
+    rightPad.position.set(0.16, -0.1, 0.36);
+    rightPad.scale.set(0.98, 0.88, 0.92);
     headGroup.add(rightPad);
 
-    // Whisker bristles
-    const whiskerGeo = new THREE.CylinderGeometry(0.008, 0.005, 0.22, 4);
+    const noseGeo = new THREE.SphereGeometry(0.12, 8, 6);
+    const nose = new THREE.Mesh(noseGeo, darkSkinMat);
+    nose.scale.set(1.15, 0.72, 0.8);
+    nose.position.set(0, 0.03, 0.48);
+    headGroup.add(nose);
+
+    // Visible light-colored whisker bristles fanning from the muzzle pads
+    const whiskerGeo = new THREE.CylinderGeometry(0.014, 0.007, 0.28, 5);
     for (const side of [-1, 1]) {
-      for (let w = 0; w < 4; w++) {
+      for (let w = 0; w < 6; w++) {
+        const row = Math.floor(w / 3);
+        const col = w % 3;
         const whisker = new THREE.Mesh(whiskerGeo, whiskerMat);
         whisker.position.set(
-          side * (0.2 + w * 0.025),
-          -0.14 - (w % 2) * 0.05,
-          0.42 - w * 0.03
+          side * (0.24 + col * 0.045),
+          -0.08 - row * 0.09 - col * 0.02,
+          0.46 - col * 0.035
         );
-        whisker.rotation.z = side * (1.25 + w * 0.12);
-        whisker.rotation.x = 0.25;
+        whisker.rotation.z = side * (1.18 + col * 0.14 + row * 0.08);
+        whisker.rotation.x = 0.22 + row * 0.14;
         headGroup.add(whisker);
       }
     }
 
-    // Two ivory tusks
-    const tuskGeo = new THREE.ConeGeometry(0.055, tuskLength, 7);
+    // Two prominent long curved ivory tusks
+    const tuskGeo = createCurvedTuskGeometry(tuskLength, 0.068);
     const leftTusk = new THREE.Mesh(tuskGeo, tuskMat);
-    leftTusk.position.set(-0.13, -0.22 - tuskLength * 0.42, 0.32);
-    leftTusk.rotation.x = Math.PI + 0.14;
-    leftTusk.rotation.z = 0.06;
+    leftTusk.position.set(-0.15, -0.18, 0.38);
+    leftTusk.rotation.z = 0.07;
     headGroup.add(leftTusk);
 
     const rightTusk = new THREE.Mesh(tuskGeo, tuskMat);
-    rightTusk.position.set(0.13, -0.22 - tuskLength * 0.42, 0.32);
-    rightTusk.rotation.x = Math.PI + 0.14;
-    rightTusk.rotation.z = -0.06;
+    rightTusk.position.set(0.15, -0.18, 0.38);
+    rightTusk.rotation.z = -0.07;
     headGroup.add(rightTusk);
 
-    // Eyes
-    const eyeGeo = new THREE.SphereGeometry(0.048, 8, 8);
-    const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
-    leftEye.position.set(-0.22, 0.08, 0.28);
-    headGroup.add(leftEye);
+    // Glossy dark eyes with bright white specular catchlights
+    const eyeGeo = new THREE.SphereGeometry(0.058, 10, 8);
+    const catchGeo = new THREE.SphereGeometry(0.022, 6, 6);
+    for (const side of [-1, 1]) {
+      const eye = new THREE.Mesh(eyeGeo, eyeMat);
+      eye.position.set(side * 0.23, 0.11, 0.32);
+      headGroup.add(eye);
 
-    const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
-    rightEye.position.set(0.22, 0.08, 0.28);
-    headGroup.add(rightEye);
+      const catchlight = new THREE.Mesh(catchGeo, catchlightMat);
+      catchlight.position.set(side * 0.245, 0.132, 0.365);
+      headGroup.add(catchlight);
+    }
 
     root.scale.setScalar(scale);
 
@@ -417,12 +484,12 @@ export function createScene(THREE, { raster2d } = {}) {
     };
   }
 
-  // 4 Walruses lounging on the foreground ice shelf
+  // 4 Walruses lounging on the foreground ice shelf, oriented 3/4 toward the camera
   const shelfWalrusConfigs = [
-    { x: -1.4, z: 2.8, rotY: 0.65, scale: 1.22, color: 0x69554d, tuskLength: 0.72, phase: 0.0 },
-    { x: 1.5, z: 2.2, rotY: -0.75, scale: 1.05, color: 0x766258, tuskLength: 0.56, phase: 1.7 },
-    { x: 0.2, z: 4.5, rotY: 2.4, scale: 0.96, color: 0x5d4c46, tuskLength: 0.48, phase: 3.1 },
-    { x: 3.1, z: 3.7, rotY: -1.45, scale: 0.78, color: 0x7d6b62, tuskLength: 0.34, phase: 4.5 },
+    { x: -1.35, z: 2.9, rotY: 0.42, scale: 1.28, color: 0x8a6450, tuskLength: 0.92, phase: 0.0 },
+    { x: 1.55, z: 2.55, rotY: -0.48, scale: 1.14, color: 0x9c745e, tuskLength: 0.8, phase: 1.7 },
+    { x: 0.15, z: 4.35, rotY: 0.22, scale: 1.0, color: 0x765342, tuskLength: 0.68, phase: 3.1 },
+    { x: 3.1, z: 3.65, rotY: -0.78, scale: 0.84, color: 0x9c745e, tuskLength: 0.52, phase: 4.5 },
   ];
 
   const shelfWalruses = [];
@@ -439,15 +506,15 @@ export function createScene(THREE, { raster2d } = {}) {
     shelfWalruses.push(w);
   }
 
-  // 1 Walrus bobbing in the water nearby
+  // 1 Walrus bobbing in the water nearby, facing 3/4 toward camera
   const swimmingWalrus = createWalrus({
-    scale: 1.02,
-    color: 0x5a4b45,
-    tuskLength: 0.6,
+    scale: 1.04,
+    color: 0x765342,
+    tuskLength: 0.72,
     phase: 2.2,
   });
-  swimmingWalrus.root.position.set(-4.6, -0.25, 7.6);
-  swimmingWalrus.root.rotation.y = 0.85;
+  swimmingWalrus.root.position.set(-4.3, -0.22, 6.2);
+  swimmingWalrus.root.rotation.y = 0.55;
   group.add(swimmingWalrus.root);
 
   // Subtle water ripple ring around the swimming walrus
@@ -460,26 +527,26 @@ export function createScene(THREE, { raster2d } = {}) {
     side: THREE.DoubleSide,
   });
   const ripple = new THREE.Mesh(rippleGeo, rippleMat);
-  ripple.position.set(-4.6, 0.06, 7.6);
+  ripple.position.set(-4.3, 0.06, 6.2);
   group.add(ripple);
 
-  // --- Subtle Drifting Snow ---
-  const snowCount = 480;
+  // --- Dense 3D Falling Snow ---
+  const snowCount = 850;
   const snowPositions = new Float32Array(snowCount * 3);
   const snowSpeeds = new Float32Array(snowCount);
   for (let i = 0; i < snowCount; i++) {
-    snowPositions[i * 3] = (Math.random() - 0.5) * 70;
+    snowPositions[i * 3] = (Math.random() - 0.5) * 64;
     snowPositions[i * 3 + 1] = Math.random() * 26;
-    snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 70;
-    snowSpeeds[i] = 0.6 + Math.random() * 0.9;
+    snowPositions[i * 3 + 2] = -38 + Math.random() * 60;
+    snowSpeeds[i] = 1.0 + Math.random() * 1.4;
   }
   const snowGeo = new THREE.BufferGeometry();
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
   const snowMat = new THREE.PointsMaterial({
     color: 0xffffff,
-    size: 0.16,
+    size: 0.26,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.85,
     depthWrite: false,
   });
   const snowPoints = new THREE.Points(snowGeo, snowMat);
@@ -536,32 +603,32 @@ export function createScene(THREE, { raster2d } = {}) {
     ripple.scale.setScalar(rippleScale);
     rippleMat.opacity = 0.45 * (1 - ((t * 0.55) % 1));
 
-    // 5. Drifting snow
+    // 5. Dense drifting snow
     const sArr = snowGeo.attributes.position.array;
     for (let i = 0; i < snowCount; i++) {
       const idx = i * 3;
-      sArr[idx] += Math.sin(t * 0.6 + i) * 0.35 * dt + 0.55 * dt;
+      sArr[idx] += Math.sin(t * 0.75 + i) * 0.45 * dt + 0.75 * dt;
       sArr[idx + 1] -= snowSpeeds[i] * dt;
       if (sArr[idx + 1] < 0) {
         sArr[idx + 1] = 26;
       }
-      if (sArr[idx] > 35) {
-        sArr[idx] = -35;
+      if (sArr[idx] > 32) {
+        sArr[idx] = -32;
       }
     }
     snowGeo.attributes.position.needsUpdate = true;
 
-    // 6. Dramatic low-angle camera gliding past icebergs toward the walrus colony
+    // 6. Hero close-up camera gliding toward the walrus colony with towering icebergs behind
     const ease = progress * progress * (3 - 2 * progress); // smoothstep
     camPos.set(
-      THREE.MathUtils.lerp(-14.5, 4.2, ease),
-      THREE.MathUtils.lerp(2.2, 3.1, ease) + Math.sin(t * 0.7) * 0.12,
-      THREE.MathUtils.lerp(18.5, 11.2, ease)
+      THREE.MathUtils.lerp(-6.8, 2.5, ease),
+      THREE.MathUtils.lerp(2.5, 2.35, ease) + Math.sin(t * 0.7) * 0.1,
+      THREE.MathUtils.lerp(12.6, 8.6, ease)
     );
     camTarget.set(
-      THREE.MathUtils.lerp(-3.0, 0.4, ease),
-      THREE.MathUtils.lerp(2.8, 1.35, ease),
-      THREE.MathUtils.lerp(-6.0, 3.2, ease)
+      THREE.MathUtils.lerp(-0.6, 0.25, ease),
+      THREE.MathUtils.lerp(1.65, 1.4, ease),
+      THREE.MathUtils.lerp(1.5, 3.0, ease)
     );
 
     camera.position.copy(camPos);

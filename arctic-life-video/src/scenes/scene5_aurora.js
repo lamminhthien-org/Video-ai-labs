@@ -386,17 +386,22 @@ function createSittingPolarBear(THREE, scale = 1.0) {
   bear.scale.setScalar(scale);
 
   const furMat = new THREE.MeshStandardMaterial({
-    color: 0xeaf3fa,
-    roughness: 0.85,
+    color: 0xf8f6f0,
+    roughness: 0.72,
     metalness: 0.02,
-    emissive: new THREE.Color(0x071f24),
-    emissiveIntensity: 0.25,
+    emissive: new THREE.Color(0x141d29),
+    emissiveIntensity: 0.16,
   });
-  const darkMat = new THREE.MeshStandardMaterial({
-    color: 0x11161f,
-    roughness: 0.4,
-    metalness: 0.1,
+  const innerEarMat = new THREE.MeshStandardMaterial({
+    color: 0xc9d2de,
+    roughness: 0.85,
   });
+  const glossyDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x0b0e14,
+    roughness: 0.12,
+    metalness: 0.25,
+  });
+  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
   // Lower haunches (sitting base)
   const haunches = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 16), furMat);
@@ -439,7 +444,7 @@ function createSittingPolarBear(THREE, scale = 1.0) {
   // Head group (tilted upward gazing at the aurora)
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 1.88, -0.26);
-  headGroup.rotation.x = 0.42; // looking up at the sky
+  headGroup.rotation.x = 0.32; // looking up at the sky while keeping face clearly readable
   bear.add(headGroup);
 
   const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 14), furMat);
@@ -451,18 +456,27 @@ function createSittingPolarBear(THREE, scale = 1.0) {
   snout.position.set(0, -0.05, -0.42);
   headGroup.add(snout);
 
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), darkMat);
-  nose.position.set(0, -0.02, -0.61);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), glossyDarkMat);
+  nose.scale.set(1.1, 0.85, 0.9);
+  nose.position.set(0, -0.01, -0.61);
   headGroup.add(nose);
 
   for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10), furMat);
-    ear.position.set(side * 0.25, 0.27, 0.08);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), furMat);
+    ear.position.set(side * 0.26, 0.27, 0.06);
     headGroup.add(ear);
 
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 8), darkMat);
-    eye.position.set(side * 0.16, 0.08, -0.32);
+    const innerEar = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), innerEarMat);
+    innerEar.position.set(side * 0.26, 0.265, -0.01);
+    headGroup.add(innerEar);
+
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), glossyDarkMat);
+    eye.position.set(side * 0.165, 0.085, -0.33);
     headGroup.add(eye);
+
+    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), catchlightMat);
+    catchlight.position.set(side * 0.165 + 0.015, 0.105, -0.376);
+    headGroup.add(catchlight);
   }
 
   return { bear, headGroup };
@@ -472,16 +486,22 @@ function createSittingArcticFox(THREE) {
   const fox = new THREE.Group();
 
   const furMat = new THREE.MeshStandardMaterial({
-    color: 0xf2f8ff,
-    roughness: 0.82,
+    color: 0xfbfbff,
+    roughness: 0.7,
     metalness: 0.02,
-    emissive: new THREE.Color(0x08222a),
-    emissiveIntensity: 0.28,
+    emissive: new THREE.Color(0x141e2c),
+    emissiveIntensity: 0.18,
   });
-  const darkMat = new THREE.MeshStandardMaterial({
-    color: 0x10141c,
-    roughness: 0.35,
+  const innerEarMat = new THREE.MeshStandardMaterial({
+    color: 0xc5d0e0,
+    roughness: 0.85,
   });
+  const glossyDarkMat = new THREE.MeshStandardMaterial({
+    color: 0x090c12,
+    roughness: 0.1,
+    metalness: 0.25,
+  });
+  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
 
   // Sitting body
   const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), furMat);
@@ -524,7 +544,7 @@ function createSittingArcticFox(THREE) {
   // Head looking up at the aurora
   const headGroup = new THREE.Group();
   headGroup.position.set(0, 0.84, -0.16);
-  headGroup.rotation.x = 0.45;
+  headGroup.rotation.x = 0.34;
   fox.add(headGroup);
 
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), furMat);
@@ -536,36 +556,46 @@ function createSittingArcticFox(THREE) {
   snout.position.set(0, -0.04, -0.25);
   headGroup.add(snout);
 
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.038, 8, 8), darkMat);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 10), glossyDarkMat);
   nose.position.set(0, -0.03, -0.39);
   headGroup.add(nose);
 
-  const earGeo = new THREE.ConeGeometry(0.08, 0.22, 8);
+  const earGeo = new THREE.ConeGeometry(0.085, 0.24, 8);
+  const innerEarGeo = new THREE.ConeGeometry(0.048, 0.16, 8);
   for (const side of [-1, 1]) {
     const ear = new THREE.Mesh(earGeo, furMat);
     ear.position.set(side * 0.12, 0.21, 0.02);
     ear.rotation.z = -side * 0.18;
     headGroup.add(ear);
 
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), darkMat);
-    eye.position.set(side * 0.09, 0.04, -0.17);
+    const innerEar = new THREE.Mesh(innerEarGeo, innerEarMat);
+    innerEar.position.set(side * 0.12, 0.205, -0.018);
+    innerEar.rotation.z = -side * 0.18;
+    headGroup.add(innerEar);
+
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), glossyDarkMat);
+    eye.position.set(side * 0.095, 0.045, -0.175);
     headGroup.add(eye);
+
+    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), catchlightMat);
+    catchlight.position.set(side * 0.095 + 0.009, 0.058, -0.203);
+    headGroup.add(catchlight);
   }
 
   return { fox, headGroup, tailGroup };
 }
 
 function createSnowfall(THREE, raster2d) {
-  const count = 650;
+  const count = 880;
   const positions = new Float32Array(count * 3);
   const speeds = new Float32Array(count);
   const phases = new Float32Array(count);
 
   for (let i = 0; i < count; i++) {
-    positions[i * 3] = (Math.random() - 0.5) * 48;
+    positions[i * 3] = (Math.random() - 0.5) * 44;
     positions[i * 3 + 1] = Math.random() * 24 - 1;
-    positions[i * 3 + 2] = (Math.random() - 0.5) * 42 + 2;
-    speeds[i] = 0.55 + Math.random() * 0.9;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 38 + 4;
+    speeds[i] = 0.55 + Math.random() * 0.95;
     phases[i] = Math.random() * Math.PI * 2;
   }
 
@@ -578,11 +608,11 @@ function createSnowfall(THREE, raster2d) {
       : null;
 
   const mat = new THREE.PointsMaterial({
-    color: 0xdff7ff,
-    size: 0.26,
+    color: 0xeaf9ff,
+    size: 0.3,
     map: snowTex || undefined,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.85,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
@@ -595,14 +625,20 @@ export function createScene(THREE, { raster2d } = {}) {
   const group = new THREE.Group();
 
   // --- Lighting ---
-  const hemiLight = new THREE.HemisphereLight(0x38e8b8, 0x0b1a30, 0.75);
+  const hemiLight = new THREE.HemisphereLight(0xb8e6ff, 0x0b1a30, 0.72);
   group.add(hemiLight);
 
-  const moonLight = new THREE.DirectionalLight(0x9ec8ff, 0.95);
+  // Soft warm-silver moonlight key light on hero animal faces (reads as crisp moonlit white/cream)
+  const faceKeyLight = new THREE.DirectionalLight(0xfff4e6, 1.45);
+  faceKeyLight.position.set(-6, 11, 15);
+  group.add(faceKeyLight);
+
+  // Cool silver moonlight rim from upper-left sky
+  const moonLight = new THREE.DirectionalLight(0xa8d4ff, 0.85);
   moonLight.position.set(-28, 34, -40);
   group.add(moonLight);
 
-  // Subtle green-cyan & violet bounce lights from the aurora onto the snow ridge
+  // Emerald-cyan rim/bounce lights from the aurora behind the animals
   const auroraBounceGreen = new THREE.PointLight(0x1effa8, 2.2, 55, 1.4);
   auroraBounceGreen.position.set(-4, 14, -10);
   group.add(auroraBounceGreen);
@@ -625,26 +661,26 @@ export function createScene(THREE, { raster2d } = {}) {
   const { terrainGroup, snowMat, lakeMat } = createTerrain(THREE);
   group.add(terrainGroup);
 
-  // --- Animals Sitting Peacefully on the Snow Ridge ---
-  const motherBear = createSittingPolarBear(THREE, 1.08);
-  const motherX = -1.35;
+  // --- Animals Sitting Peacefully on the Snow Ridge (3/4 front-side hero angle) ---
+  const motherBear = createSittingPolarBear(THREE, 1.12);
+  const motherX = -1.65;
   const motherZ = 3.2;
   motherBear.bear.position.set(motherX, getRidgeHeight(motherX, motherZ) - 0.08, motherZ);
-  motherBear.bear.rotation.y = 0.18;
+  motherBear.bear.rotation.y = Math.PI + 0.56;
   group.add(motherBear.bear);
 
-  const cubBear = createSittingPolarBear(THREE, 0.56);
-  const cubX = -0.15;
-  const cubZ = 3.45;
+  const cubBear = createSittingPolarBear(THREE, 0.58);
+  const cubX = -0.25;
+  const cubZ = 3.65;
   cubBear.bear.position.set(cubX, getRidgeHeight(cubX, cubZ) - 0.06, cubZ);
-  cubBear.bear.rotation.y = -0.08;
+  cubBear.bear.rotation.y = Math.PI + 0.24;
   group.add(cubBear.bear);
 
   const arcticFox = createSittingArcticFox(THREE);
-  const foxX = 2.45;
-  const foxZ = 4.3;
+  const foxX = 1.95;
+  const foxZ = 4.15;
   arcticFox.fox.position.set(foxX, getRidgeHeight(foxX, foxZ) - 0.05, foxZ);
-  arcticFox.fox.rotation.y = -0.35;
+  arcticFox.fox.rotation.y = Math.PI - 0.58;
   group.add(arcticFox.fox);
 
   // --- Gentle Falling Snow ---
@@ -675,13 +711,13 @@ export function createScene(THREE, { raster2d } = {}) {
     lakeMat.emissiveIntensity = 0.38 + pulseB * 0.18;
 
     // Gentle life-like animal breathing & sky-gazing motion
-    motherBear.headGroup.rotation.x = 0.42 + Math.sin(localTime * 0.65) * 0.05;
+    motherBear.headGroup.rotation.x = 0.32 + Math.sin(localTime * 0.65) * 0.05;
     motherBear.headGroup.rotation.y = Math.sin(localTime * 0.35) * 0.1;
 
-    cubBear.headGroup.rotation.x = 0.48 + Math.sin(localTime * 0.9 + 1.0) * 0.07;
+    cubBear.headGroup.rotation.x = 0.36 + Math.sin(localTime * 0.9 + 1.0) * 0.07;
     cubBear.headGroup.rotation.y = Math.sin(localTime * 0.5 + 0.6) * 0.14;
 
-    arcticFox.headGroup.rotation.x = 0.45 + Math.sin(localTime * 1.1 + 2.0) * 0.06;
+    arcticFox.headGroup.rotation.x = 0.34 + Math.sin(localTime * 1.1 + 2.0) * 0.06;
     arcticFox.headGroup.rotation.y = Math.sin(localTime * 0.45 + 1.5) * 0.12;
     arcticFox.tailGroup.rotation.y = Math.sin(localTime * 1.2) * 0.08;
 
@@ -689,24 +725,24 @@ export function createScene(THREE, { raster2d } = {}) {
     const posArr = snow.positions;
     for (let i = 0; i < snow.count; i++) {
       const idx = i * 3;
-      posArr[idx] += Math.sin(localTime * 0.7 + snow.phases[i]) * 0.35 * dt;
+      posArr[idx] += Math.sin(localTime * 0.7 + snow.phases[i]) * 0.38 * dt;
       posArr[idx + 1] -= snow.speeds[i] * dt;
       if (posArr[idx + 1] < -1.5) {
         posArr[idx + 1] = 23;
-        posArr[idx] = (Math.random() - 0.5) * 48;
+        posArr[idx] = (Math.random() - 0.5) * 44;
       }
     }
     snow.points.geometry.attributes.position.needsUpdate = true;
 
-    // Sweeping crane-up camera: starts behind the animals on the ridge, rises into the glowing aurora sky
-    const camX = 2.8 - tNorm * 5.8 + Math.sin(tNorm * Math.PI) * 1.4;
-    const camY = 2.35 + Math.pow(tNorm, 1.25) * 9.8;
-    const camZ = 12.2 - tNorm * 6.4;
+    // Sweeping crane-up camera: starts at a 3/4 hero angle framing the animals' faces with the aurora behind & above, then cranes up into the glowing sky
+    const camX = 1.6 - tNorm * 4.2 + Math.sin(tNorm * Math.PI) * 1.1;
+    const camY = 2.55 + Math.pow(tNorm, 1.3) * 9.6;
+    const camZ = 10.6 - tNorm * 5.2;
     camera.position.set(camX, camY, camZ);
 
-    const lookX = 0.2 - tNorm * 1.6;
-    const lookY = 3.2 + tNorm * 20.5;
-    const lookZ = -18.0 - tNorm * 28.0;
+    const lookX = 0.0 - tNorm * 1.2;
+    const lookY = 2.9 + tNorm * 20.8;
+    const lookZ = -12.0 - tNorm * 32.0;
     camera.lookAt(lookX, lookY, lookZ);
   }
 

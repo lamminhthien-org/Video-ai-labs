@@ -144,10 +144,16 @@ btnRecord.addEventListener('click', () => {
   exportCanvas.height = 720;
   exportCtx = exportCanvas.getContext('2d');
 
-  const stream = exportCanvas.captureStream(30);
-  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-    ? 'video/webm;codecs=vp9'
-    : 'video/webm';
+  const videoStream = exportCanvas.captureStream(30);
+  const audioStream = audio.getAudioStream();
+  const tracks = [...videoStream.getVideoTracks()];
+  if (audioStream) tracks.push(...audioStream.getAudioTracks());
+  const stream = new MediaStream(tracks);
+  const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9,opus')
+    ? 'video/webm;codecs=vp9,opus'
+    : MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+      ? 'video/webm;codecs=vp9'
+      : 'video/webm';
 
   recordedChunks = [];
   mediaRecorder = new MediaRecorder(stream, { mimeType: mime });
@@ -202,6 +208,7 @@ function animate(now) {
     masterScene.fog = new THREE.FogExp2(cur.fogColor ?? cur.skyColor ?? 0x0a192f, cur.fogDensity ?? 0.015);
     pillEls.forEach((el, i) => el.classList.toggle('active', i === idx));
     activeSceneIdx = idx;
+    audio.setScene(idx);
   }
 
   const activeScene = scenes[idx];

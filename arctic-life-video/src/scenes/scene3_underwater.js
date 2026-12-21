@@ -144,22 +144,37 @@ function buildNarwhal(THREE, bodyTex, scale = 1.0, tuskLength = 3.1) {
   ridge.position.set(0, 0.56, -0.35);
   root.add(ridge);
 
-  // Eyes
-  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x0b1117, roughness: 0.1 });
-  const eyeGeom = new THREE.SphereGeometry(0.055, 10, 10);
+  // Bright glossy eyes with white catchlights
+  const eyeMat = new THREE.MeshStandardMaterial({
+    color: 0x070d14,
+    roughness: 0.04,
+    metalness: 0.18,
+  });
+  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const eyeGeom = new THREE.SphereGeometry(0.068, 12, 12);
+  const catchGeom = new THREE.SphereGeometry(0.022, 8, 8);
+
   const leftEye = new THREE.Mesh(eyeGeom, eyeMat);
-  leftEye.position.set(0.45, 0.02, 1.65);
-  const rightEye = leftEye.clone();
-  rightEye.position.x = -0.45;
+  leftEye.position.set(0.45, 0.03, 1.66);
+  const leftCatch = new THREE.Mesh(catchGeom, catchlightMat);
+  leftCatch.position.set(0.042, 0.028, 0.042);
+  leftEye.add(leftCatch);
+
+  const rightEye = new THREE.Mesh(eyeGeom, eyeMat);
+  rightEye.position.set(-0.45, 0.03, 1.66);
+  const rightCatch = new THREE.Mesh(catchGeom, catchlightMat);
+  rightCatch.position.set(-0.042, 0.028, 0.042);
+  rightEye.add(rightCatch);
+
   root.add(leftEye, rightEye);
 
-  // Spiral ivory tusk
+  // Gleaming spiral ivory tusk
   const tuskMat = new THREE.MeshStandardMaterial({
-    color: 0xf4efe3,
-    roughness: 0.25,
-    metalness: 0.05,
-    emissive: 0x1a262c,
-    emissiveIntensity: 0.25,
+    color: 0xfaf5e8,
+    roughness: 0.16,
+    metalness: 0.12,
+    emissive: 0x3b4844,
+    emissiveIntensity: 0.35,
   });
   const tuskGeom = createSpiralTuskGeometry(THREE, tuskLength, 0.068);
   const tusk = new THREE.Mesh(tuskGeom, tuskMat);
@@ -238,16 +253,59 @@ function buildRingedSeal(THREE, sealTex) {
   snout.position.set(0, 0.02, 1.18);
   root.add(snout);
 
-  // Nose & eyes
-  const darkMat = new THREE.MeshStandardMaterial({ color: 0x0d1218, roughness: 0.15 });
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), darkMat);
+  // Nose & big dark glossy eyes with white catchlights
+  const darkMat = new THREE.MeshStandardMaterial({
+    color: 0x070c12,
+    roughness: 0.04,
+    metalness: 0.18,
+  });
+  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.048, 10, 10), darkMat);
   nose.position.set(0, 0.04, 1.34);
-  const eyeGeom = new THREE.SphereGeometry(0.045, 10, 10);
+
+  const eyeGeom = new THREE.SphereGeometry(0.068, 12, 12);
+  const catchGeom = new THREE.SphereGeometry(0.022, 8, 8);
+  const smallCatchGeom = new THREE.SphereGeometry(0.011, 6, 6);
+
   const lEye = new THREE.Mesh(eyeGeom, darkMat);
-  lEye.position.set(0.19, 0.14, 1.09);
-  const rEye = lEye.clone();
-  rEye.position.x = -0.19;
+  lEye.position.set(0.195, 0.145, 1.11);
+  const lCatch1 = new THREE.Mesh(catchGeom, catchlightMat);
+  lCatch1.position.set(0.036, 0.03, 0.042);
+  const lCatch2 = new THREE.Mesh(smallCatchGeom, catchlightMat);
+  lCatch2.position.set(0.044, -0.015, 0.036);
+  lEye.add(lCatch1, lCatch2);
+
+  const rEye = new THREE.Mesh(eyeGeom, darkMat);
+  rEye.position.set(-0.195, 0.145, 1.11);
+  const rCatch1 = new THREE.Mesh(catchGeom, catchlightMat);
+  rCatch1.position.set(-0.036, 0.03, 0.042);
+  const rCatch2 = new THREE.Mesh(smallCatchGeom, catchlightMat);
+  rCatch2.position.set(-0.044, -0.015, 0.036);
+  rEye.add(rCatch1, rCatch2);
+
   root.add(nose, lEye, rEye);
+
+  // Cute whiskers on both sides of the snout
+  const whiskerMat = new THREE.MeshBasicMaterial({
+    color: 0xe8f6ff,
+    transparent: true,
+    opacity: 0.85,
+  });
+  const whiskerGeom = new THREE.CylinderGeometry(0.003, 0.006, 0.28, 5);
+  whiskerGeom.rotateZ(Math.PI / 2);
+  for (const side of [-1, 1]) {
+    for (let w = 0; w < 4; w++) {
+      const whisker = new THREE.Mesh(whiskerGeom, whiskerMat);
+      whisker.position.set(
+        side * (0.14 + w * 0.012),
+        0.015 - w * 0.018,
+        1.24 - w * 0.022
+      );
+      whisker.rotation.y = side * (-0.28 - w * 0.12);
+      whisker.rotation.z = side * (0.12 - w * 0.11);
+      root.add(whisker);
+    }
+  }
 
   // Front flippers
   const flipperGeom = new THREE.SphereGeometry(0.24, 12, 8);
@@ -419,35 +477,98 @@ export function createScene(THREE, { raster2d } = {}) {
   // Playful Arctic Ringed Seal
   const sealTex = createSealTexture(THREE);
   const seal = buildRingedSeal(THREE, sealTex);
+  seal.root.scale.setScalar(1.22);
   group.add(seal.root);
 
-  // Rising underwater bubble particles
-  const bubbleCount = 260;
+  // Rising underwater bubble particles + shimmering bubble streams
+  const ambientBubbleCount = 300;
+  const streamCount = 4;
+  const bubblesPerStream = 45;
+  const bubbleCount = ambientBubbleCount + streamCount * bubblesPerStream;
   const bubblePositions = new Float32Array(bubbleCount * 3);
   const bubbleSpeeds = new Float32Array(bubbleCount);
   const bubblePhases = new Float32Array(bubbleCount);
+  const bubbleBaseX = new Float32Array(bubbleCount);
+  const bubbleBaseZ = new Float32Array(bubbleCount);
+  const bubbleIsStream = new Uint8Array(bubbleCount);
 
-  for (let i = 0; i < bubbleCount; i++) {
-    bubblePositions[i * 3] = (Math.random() - 0.5) * 44;
+  for (let i = 0; i < ambientBubbleCount; i++) {
+    const bx = (Math.random() - 0.5) * 44;
+    const bz = (Math.random() - 0.5) * 40 - 4;
+    bubblePositions[i * 3] = bx;
     bubblePositions[i * 3 + 1] = Math.random() * 24 - 12;
-    bubblePositions[i * 3 + 2] = (Math.random() - 0.5) * 40 - 4;
+    bubblePositions[i * 3 + 2] = bz;
+    bubbleBaseX[i] = bx;
+    bubbleBaseZ[i] = bz;
     bubbleSpeeds[i] = 0.65 + Math.random() * 1.35;
     bubblePhases[i] = Math.random() * Math.PI * 2;
+    bubbleIsStream[i] = 0;
   }
 
+  const streamOrigins = [
+    [-5.5, -5.0],
+    [4.2, -3.2],
+    [-1.2, -9.5],
+    [8.0, -7.8],
+  ];
+  let idx = ambientBubbleCount;
+  for (let s = 0; s < streamCount; s++) {
+    const [ox, oz] = streamOrigins[s];
+    for (let j = 0; j < bubblesPerStream; j++) {
+      const jitterX = (Math.random() - 0.5) * 0.45;
+      const jitterZ = (Math.random() - 0.5) * 0.45;
+      bubblePositions[idx * 3] = ox + jitterX;
+      bubblePositions[idx * 3 + 1] = (j / bubblesPerStream) * 24 - 12 + (Math.random() - 0.5) * 0.5;
+      bubblePositions[idx * 3 + 2] = oz + jitterZ;
+      bubbleBaseX[idx] = ox + jitterX;
+      bubbleBaseZ[idx] = oz + jitterZ;
+      bubbleSpeeds[idx] = 1.65 + Math.random() * 0.9;
+      bubblePhases[idx] = s * 1.7 + j * 0.35;
+      bubbleIsStream[idx] = 1;
+      idx++;
+    }
+  }
+
+  const bubbleTex = createBubbleTexture(THREE);
   const bubbleGeom = new THREE.BufferGeometry();
   bubbleGeom.setAttribute('position', new THREE.BufferAttribute(bubblePositions, 3));
   const bubbleMat = new THREE.PointsMaterial({
-    map: createBubbleTexture(THREE),
-    color: 0xcff8ff,
-    size: 0.36,
+    map: bubbleTex,
+    color: 0xd8fbff,
+    size: 0.38,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.78,
     blending: THREE.AdditiveBlending,
     depthWrite: false,
   });
   const bubbles = new THREE.Points(bubbleGeom, bubbleMat);
   group.add(bubbles);
+
+  // Shimmering marine snow particles drifting gently through the water column
+  const snowCount = 340;
+  const snowPositions = new Float32Array(snowCount * 3);
+  const snowPhases = new Float32Array(snowCount);
+  const snowDrift = new Float32Array(snowCount);
+  for (let i = 0; i < snowCount; i++) {
+    snowPositions[i * 3] = (Math.random() - 0.5) * 42;
+    snowPositions[i * 3 + 1] = Math.random() * 22 - 10;
+    snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 36 - 4;
+    snowPhases[i] = Math.random() * Math.PI * 2;
+    snowDrift[i] = 0.12 + Math.random() * 0.22;
+  }
+  const snowGeom = new THREE.BufferGeometry();
+  snowGeom.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
+  const snowMat = new THREE.PointsMaterial({
+    map: bubbleTex,
+    color: 0xbef4ff,
+    size: 0.13,
+    transparent: true,
+    opacity: 0.55,
+    blending: THREE.AdditiveBlending,
+    depthWrite: false,
+  });
+  const marineSnow = new THREE.Points(snowGeom, snowMat);
+  group.add(marineSnow);
 
   // Reusable vectors for animation
   const tmpPos = new THREE.Vector3();
@@ -467,12 +588,12 @@ export function createScene(THREE, { raster2d } = {}) {
   }
 
   function evalSealPath(t, out) {
-    // Playful figure-8 / looping path
-    const s = t * 0.58;
+    // Playful mid-frame figure-8 / looping path keeping the seal clearly visible with the narwhals
+    const s = t * 0.52;
     out.set(
-      Math.sin(s) * 6.8 + 2.5,
-      Math.sin(s * 2.0) * 2.1 - 1.2,
-      Math.cos(s) * 5.2 - 3.5
+      Math.sin(s) * 4.4 + 1.5,
+      Math.sin(s * 2.0) * 1.15 + 0.55,
+      Math.cos(s) * 2.6 - 3.6
     );
     return out;
   }
@@ -515,38 +636,60 @@ export function createScene(THREE, { raster2d } = {}) {
     seal.root.lookAt(sealNext);
     seal.root.rotateZ(Math.sin(t * 0.58) * 0.42); // playful barrel roll bank
 
-    const sealKick = t * 5.2;
-    seal.hindPivot.rotation.y = Math.sin(sealKick) * 0.38;
-    seal.leftFlipper.rotation.z = -0.25 + Math.cos(sealKick * 0.5) * 0.18;
-    seal.rightFlipper.rotation.z = 0.25 - Math.cos(sealKick * 0.5) * 0.18;
+    const sealKick = t * 5.4;
+    seal.hindPivot.rotation.y = Math.sin(sealKick) * 0.44;
+    seal.leftFlipper.rotation.z = -0.25 + Math.cos(sealKick * 0.55) * 0.28;
+    seal.rightFlipper.rotation.z = 0.25 - Math.cos(sealKick * 0.55) * 0.28;
+    seal.leftFlipper.rotation.y = -0.5 + Math.sin(sealKick * 0.55) * 0.24;
+    seal.rightFlipper.rotation.y = 0.5 - Math.sin(sealKick * 0.55) * 0.24;
 
-    // Animate rising bubbles
+    // Animate rising bubbles & shimmering streams
     const posAttr = bubbleGeom.attributes.position;
     for (let i = 0; i < bubbleCount; i++) {
-      let bx = posAttr.getX(i);
       let by = posAttr.getY(i) + bubbleSpeeds[i] * dt;
       if (by > 12.0) {
         by = -12.0;
       }
-      bx += Math.sin(t * 1.4 + bubblePhases[i]) * 0.008;
-      posAttr.setXYZ(i, bx, by, posAttr.getZ(i));
+      let bx;
+      let bz;
+      if (bubbleIsStream[i]) {
+        const wobble = t * 2.2 + bubblePhases[i] + by * 0.45;
+        bx = bubbleBaseX[i] + Math.sin(wobble) * 0.28;
+        bz = bubbleBaseZ[i] + Math.cos(wobble) * 0.28;
+      } else {
+        bx = posAttr.getX(i) + Math.sin(t * 1.4 + bubblePhases[i]) * 0.008;
+        bz = posAttr.getZ(i);
+      }
+      posAttr.setXYZ(i, bx, by, bz);
     }
     posAttr.needsUpdate = true;
 
-    // Dreamy gliding underwater camera
+    // Animate drifting marine snow
+    const snowAttr = snowGeom.attributes.position;
+    for (let i = 0; i < snowCount; i++) {
+      let sx = snowAttr.getX(i) + Math.sin(t * 0.6 + snowPhases[i]) * 0.004;
+      let sy = snowAttr.getY(i) - snowDrift[i] * dt;
+      if (sy < -10.5) {
+        sy = 11.5;
+      }
+      snowAttr.setXYZ(i, sx, sy, snowAttr.getZ(i));
+    }
+    snowAttr.needsUpdate = true;
+    snowMat.opacity = 0.48 + 0.14 * Math.sin(t * 1.8);
+
+    // Dreamy gliding underwater camera framed to keep both narwhal pod & ringed seal in view
     if (camera) {
-      const camAngle = progress * 0.75 - 0.35;
+      const camAngle = progress * 0.68 - 0.32;
       camera.position.set(
-        Math.sin(camAngle) * 10.5 - 2.0,
-        -1.2 + Math.sin(t * 0.35) * 1.1 + progress * 1.6,
-        9.5 - progress * 4.2
+        Math.sin(camAngle) * 9.5 - 1.2,
+        -0.35 + Math.sin(t * 0.35) * 0.85 + progress * 1.1,
+        11.2 - progress * 3.4
       );
       const leadPos = pod[0].model.root.position;
-      camera.lookAt(
-        leadPos.x * 0.55,
-        leadPos.y * 0.5 + 1.8,
-        leadPos.z * 0.65 - 1.5
-      );
+      const focusX = leadPos.x * 0.52 + sealPos.x * 0.34;
+      const focusY = leadPos.y * 0.52 + sealPos.y * 0.48 + 0.55;
+      const focusZ = leadPos.z * 0.55 + sealPos.z * 0.45 - 0.6;
+      camera.lookAt(focusX, focusY, focusZ);
     }
   }
 

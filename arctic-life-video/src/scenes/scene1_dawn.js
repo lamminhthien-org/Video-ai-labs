@@ -23,10 +23,18 @@ export function createScene(THREE, { raster2d }) {
   rimLight.position.set(24, 14, 30);
   group.add(rimLight);
 
-  // Warm water reflection bounce near the bears
-  const bounceLight = new THREE.PointLight(0xff9a6c, 0.8, 45, 1.5);
+  // Warm water reflection bounce & soft warm dawn key light on the bears' faces
+  const bounceLight = new THREE.PointLight(0xff9a6c, 0.85, 45, 1.5);
   bounceLight.position.set(-6, 1.8, -14);
   group.add(bounceLight);
+
+  const faceKeyLight = new THREE.DirectionalLight(0xffd2a6, 1.35);
+  faceKeyLight.position.set(6, 5.5, 11);
+  group.add(faceKeyLight);
+
+  const faceFillLight = new THREE.PointLight(0xffdfc2, 0.75, 22, 1.4);
+  faceFillLight.position.set(1.5, 2.8, 5.5);
+  group.add(faceFillLight);
 
   // --- Golden-Pink Low Dawn Sun & Horizon Glow ---
   const sunGroup = new THREE.Group();
@@ -69,19 +77,32 @@ export function createScene(THREE, { raster2d }) {
 
   group.add(sunGroup);
 
-  // Horizon pink-gold glow band
+  // Soft radial-gradient horizon glow (no harsh rectangular edges)
+  const glowCanvas = document.createElement('canvas');
+  glowCanvas.width = 256;
+  glowCanvas.height = 128;
+  const gCtx = glowCanvas.getContext('2d');
+  const grad = gCtx.createRadialGradient(128, 72, 6, 128, 72, 122);
+  grad.addColorStop(0.0, 'rgba(255, 186, 138, 0.75)');
+  grad.addColorStop(0.35, 'rgba(244, 138, 124, 0.42)');
+  grad.addColorStop(0.7, 'rgba(220, 102, 134, 0.14)');
+  grad.addColorStop(1.0, 'rgba(220, 102, 134, 0.0)');
+  gCtx.fillStyle = grad;
+  gCtx.fillRect(0, 0, 256, 128);
+  const horizonGlowTex = new THREE.CanvasTexture(glowCanvas);
+
   const horizonGlow = new THREE.Mesh(
-    new THREE.PlaneGeometry(180, 28),
+    new THREE.PlaneGeometry(170, 56),
     new THREE.MeshBasicMaterial({
-      color: 0xf08a7c,
+      map: horizonGlowTex,
       transparent: true,
-      opacity: 0.22,
+      opacity: 0.65,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: false,
     })
   );
-  horizonGlow.position.set(-10, 7, -84);
+  horizonGlow.position.set(-16, 11, -84);
   group.add(horizonGlow);
 
   // --- Rippling Dark-Blue Arctic Sea ---
@@ -272,18 +293,21 @@ export function createScene(THREE, { raster2d }) {
     const root = new THREE.Group();
 
     const furMat = new THREE.MeshStandardMaterial({
-      color: isCub ? 0xfbfdff : 0xf2f6fa,
-      roughness: 0.84,
+      color: isCub ? 0xfaf8f2 : 0xf7f5f0,
+      roughness: 0.76,
       metalness: 0.03,
     });
     const darkMat = new THREE.MeshStandardMaterial({
-      color: 0x161a20,
-      roughness: 0.25,
-      metalness: 0.1,
+      color: 0x0d1016,
+      roughness: 0.12,
+      metalness: 0.15,
+    });
+    const catchlightMat = new THREE.MeshBasicMaterial({
+      color: 0xffffff,
     });
     const innerEarMat = new THREE.MeshStandardMaterial({
-      color: 0xdccbd0,
-      roughness: 0.9,
+      color: 0xe2ccd0,
+      roughness: 0.88,
     });
 
     const bodyGroup = new THREE.Group();
@@ -360,15 +384,27 @@ export function createScene(THREE, { raster2d }) {
     nose.position.set(0, -0.02, 0.55);
     headGroup.add(nose);
 
-    // Eyes
-    const eyeGeo = new THREE.SphereGeometry(0.036, 10, 8);
-    const leftEye = new THREE.Mesh(eyeGeo, darkMat);
-    leftEye.position.set(0.16, 0.06, 0.24);
-    headGroup.add(leftEye);
+    // Glossy dark eyes with white specular catchlights (grouped for blinking)
+    const eyeGeo = new THREE.SphereGeometry(0.044, 12, 10);
+    const catchGeo = new THREE.SphereGeometry(0.014, 8, 6);
 
+    const leftEyeGroup = new THREE.Group();
+    leftEyeGroup.position.set(0.155, 0.065, 0.255);
+    const leftEye = new THREE.Mesh(eyeGeo, darkMat);
+    leftEyeGroup.add(leftEye);
+    const leftCatch = new THREE.Mesh(catchGeo, catchlightMat);
+    leftCatch.position.set(0.014, 0.016, 0.036);
+    leftEyeGroup.add(leftCatch);
+    headGroup.add(leftEyeGroup);
+
+    const rightEyeGroup = new THREE.Group();
+    rightEyeGroup.position.set(-0.155, 0.065, 0.255);
     const rightEye = new THREE.Mesh(eyeGeo, darkMat);
-    rightEye.position.set(-0.16, 0.06, 0.24);
-    headGroup.add(rightEye);
+    rightEyeGroup.add(rightEye);
+    const rightCatch = new THREE.Mesh(catchGeo, catchlightMat);
+    rightCatch.position.set(0.012, 0.016, 0.036);
+    rightEyeGroup.add(rightCatch);
+    headGroup.add(rightEyeGroup);
 
     // Ears
     const earGeo = new THREE.SphereGeometry(0.095, 10, 8);
@@ -437,34 +473,34 @@ export function createScene(THREE, { raster2d }) {
       bodyGroup,
       neckGroup,
       headGroup,
+      eyes: [leftEyeGroup, rightEyeGroup],
       legs,
       tail,
     };
   }
 
-  // Place Mother & Cub on the main ice floe
-  const mother = createPolarBear(1.05, false);
-  mother.root.position.set(1.2, 0.68, 2.2);
-  // Face generally toward the sunrise (-x, -z)
-  mother.root.rotation.y = Math.PI + 0.34;
+  // Place Mother & Cub on the main ice floe facing 3/4 front toward the camera
+  const mother = createPolarBear(1.08, false);
+  mother.root.position.set(-0.85, 0.68, -0.5);
+  mother.root.rotation.y = 0.32;
   mainFloe.add(mother.root);
 
-  const cub = createPolarBear(0.5, true);
-  cub.root.position.set(-0.65, 0.68, 2.9);
-  cub.root.rotation.y = Math.PI + 0.22;
+  const cub = createPolarBear(0.54, true);
+  cub.root.position.set(1.1, 0.68, 0.25);
+  cub.root.rotation.y = -0.18;
   mainFloe.add(cub.root);
 
   // --- Falling 3D Snow Particles ---
-  const snowCount = 550;
+  const snowCount = 850;
   const snowPositions = new Float32Array(snowCount * 3);
   const snowSpeeds = new Float32Array(snowCount);
   const snowOffsets = new Float32Array(snowCount);
 
   for (let i = 0; i < snowCount; i++) {
-    snowPositions[i * 3] = (Math.random() - 0.5) * 52;
-    snowPositions[i * 3 + 1] = Math.random() * 22;
-    snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 52 - 6;
-    snowSpeeds[i] = 0.7 + Math.random() * 1.1;
+    snowPositions[i * 3] = (Math.random() - 0.5) * 44;
+    snowPositions[i * 3 + 1] = Math.random() * 20;
+    snowPositions[i * 3 + 2] = (Math.random() - 0.5) * 38 - 2;
+    snowSpeeds[i] = 0.75 + Math.random() * 1.15;
     snowOffsets[i] = Math.random() * Math.PI * 2;
   }
 
@@ -472,11 +508,11 @@ export function createScene(THREE, { raster2d }) {
   snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPositions, 3));
 
   const snowMat = new THREE.PointsMaterial({
-    color: 0xeef6ff,
+    color: 0xffffff,
     map: snowTexture,
-    size: 0.32,
+    size: 0.46,
     transparent: true,
-    opacity: 0.78,
+    opacity: 0.92,
     depthWrite: false,
     blending: THREE.AdditiveBlending,
   });
@@ -530,9 +566,9 @@ export function createScene(THREE, { raster2d }) {
         ? 2 * walkProgress * walkProgress
         : 1 - Math.pow(-2 * walkProgress + 2, 2) / 2;
 
-    // Mother moves gently toward the front-left edge of the ice floe
-    mother.root.position.x = 1.2 - easedWalk * 1.9;
-    mother.root.position.z = 2.2 - easedWalk * 3.1;
+    // Mother moves gently forward across the floe in 3/4 front view
+    mother.root.position.x = -0.85 + easedWalk * 0.65;
+    mother.root.position.z = -0.5 + easedWalk * 1.75;
 
     const motherStride = localTime * 3.1;
     const mSwing = Math.sin(motherStride) * 0.32 * walkFactor;
@@ -544,15 +580,20 @@ export function createScene(THREE, { raster2d }) {
       1.05 + Math.abs(Math.sin(motherStride)) * 0.045 * walkFactor;
     mother.bodyGroup.rotation.z = Math.sin(motherStride) * 0.03 * walkFactor;
 
-    // Mother nods and turns slightly toward the sunrise
+    // Mother gentle head turns & natural blink
     mother.neckGroup.rotation.x =
-      -0.08 + Math.sin(localTime * 1.1) * 0.07;
-    mother.headGroup.rotation.y = Math.sin(localTime * 0.65) * 0.16;
-    mother.headGroup.rotation.x = Math.sin(localTime * 1.3 + 0.5) * 0.06;
+      -0.06 + Math.sin(localTime * 1.05) * 0.06;
+    mother.headGroup.rotation.y = 0.08 + Math.sin(localTime * 0.65) * 0.2;
+    mother.headGroup.rotation.x = Math.sin(localTime * 1.2 + 0.5) * 0.05;
+    const mBlinkPhase = (localTime + 0.8) % 3.8;
+    const mEyeScaleY =
+      mBlinkPhase < 0.16 ? 0.12 + 0.88 * Math.abs((mBlinkPhase - 0.08) / 0.08) : 1;
+    mother.eyes[0].scale.y = mEyeScaleY;
+    mother.eyes[1].scale.y = mEyeScaleY;
 
-    // Cub walks beside mother with a livelier stride
-    cub.root.position.x = -0.65 - easedWalk * 1.55 + Math.sin(localTime * 0.9) * 0.08;
-    cub.root.position.z = 2.9 - easedWalk * 3.35;
+    // Cub walks beside mother with a livelier stride in 3/4 front view
+    cub.root.position.x = 1.1 + easedWalk * 0.28 + Math.sin(localTime * 0.9) * 0.06;
+    cub.root.position.z = 0.25 + easedWalk * 1.55;
 
     const cubStride = localTime * 4.8;
     const cSwing = Math.sin(cubStride) * 0.42 * walkFactor;
@@ -563,11 +604,16 @@ export function createScene(THREE, { raster2d }) {
     cub.bodyGroup.position.y =
       1.05 + Math.abs(Math.sin(cubStride)) * 0.065 * walkFactor;
 
-    // Cub looks up toward mother and then toward the sunrise
-    cub.neckGroup.rotation.x = -0.14 + Math.sin(localTime * 1.6) * 0.09;
+    // Cub looks gently toward mother and camera, with natural blink
+    cub.neckGroup.rotation.x = -0.1 + Math.sin(localTime * 1.5) * 0.08;
     cub.headGroup.rotation.y =
-      0.12 + Math.sin(localTime * 0.95 + 1.0) * 0.24;
+      -0.08 + Math.sin(localTime * 0.95 + 1.0) * 0.24;
     cub.tail.rotation.y = Math.sin(localTime * 4.0) * 0.18;
+    const cBlinkPhase = (localTime + 2.1) % 3.1;
+    const cEyeScaleY =
+      cBlinkPhase < 0.14 ? 0.12 + 0.88 * Math.abs((cBlinkPhase - 0.07) / 0.07) : 1;
+    cub.eyes[0].scale.y = cEyeScaleY;
+    cub.eyes[1].scale.y = cEyeScaleY;
 
     // 4. Subtle sun pulse
     const sunPulse = 1 + Math.sin(localTime * 1.2) * 0.03;
@@ -583,26 +629,26 @@ export function createScene(THREE, { raster2d }) {
       posArr[idx + 2] += Math.cos(localTime * 0.45 + snowOffsets[i]) * 0.2 * dt;
 
       if (posArr[idx + 1] < -1.0) {
-        posArr[idx + 1] = 21.0;
-        posArr[idx] = (Math.random() - 0.5) * 52;
-        posArr[idx + 2] = (Math.random() - 0.5) * 52 - 6;
+        posArr[idx + 1] = 19.5;
+        posArr[idx] = (Math.random() - 0.5) * 44;
+        posArr[idx + 2] = (Math.random() - 0.5) * 38 - 2;
       }
     }
     snowGeo.attributes.position.needsUpdate = true;
 
-    // 6. Smooth cinematic camera sweep
+    // 6. Smooth cinematic 3/4 front hero camera sweep
     const easeT = t * t * (3 - 2 * t);
     camPos.set(
-      9.5 - easeT * 5.2,
-      4.4 - easeT * 0.8 + Math.sin(easeT * Math.PI) * 0.45,
-      11.8 - easeT * 4.6
+      4.6 - easeT * 2.5,
+      2.85 - easeT * 0.35 + Math.sin(easeT * Math.PI) * 0.25,
+      8.2 - easeT * 1.9
     );
     camera.position.copy(camPos);
 
     camTarget.set(
-      -0.8 - easeT * 1.2,
-      2.1 + easeT * 0.4,
-      -1.5 - easeT * 4.5
+      0.15 + easedWalk * 0.25,
+      1.75,
+      0.1 + easedWalk * 1.35
     );
     camera.lookAt(camTarget);
   }
