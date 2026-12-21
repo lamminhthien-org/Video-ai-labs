@@ -53,9 +53,13 @@ Whenever a video features **animals, people, characters, vehicles, or intricate 
    - **Quaternius / Kenney** (CC0 public domain 3D kits, e.g., *Ultimate Animated Animal Pack* with 20+ skeletal animations and clean multi-material slots for cohesive style).
    - **KhronosGroup/glTF-Sample-Assets** (`https://github.com/KhronosGroup/glTF-Sample-Assets` — rigged animated reference models).
    - **Blender Exports**: Custom `.blend` scenes exported via `File -> Export -> glTF 2.0 (.glb)` with embedded textures and baked skeletal animations.
-2. **Download, Quality & Style Cohesion Verification**:
+2. **Download, Quality, Rigging & Style Cohesion Verification**:
    - Save models locally under `assets/models/<name>.glb` so playback and headless export work reliably offline without CORS issues.
-   - Always verify each downloaded `.glb` starts with the 4-byte `glTF` magic header (`head -c 4 file.glb`) and has a reasonable size (prefer **> 100 KB** for hero organic subjects, < 15 MB). Avoid ultra-low-poly (< 50 KB) flat-shaded origami shapes or cartoonish toys mixed into realistic/documentary scenes.
+   - Always verify each downloaded `.glb` starts with the 4-byte `glTF` magic header (`head -c 4 file.glb`), has a reasonable size (prefer **> 100 KB** for hero organic subjects, < 15 MB), and **inspect `animations` & `skins` in the glTF JSON** immediately after download.
+   - **Avoid the "Rocking Statue" Trap (Static Mesh vs. Rigged `SkinnedMesh`)**:
+     - A static sculpted `.glb` (`animations: []`, no skeleton/rig) cannot move its legs, head, or tail independently. **Never** fake walking/running on a static mesh by bouncing or tilting the whole rigid object on land — it will look like a wobbling statue.
+     - For hero animals/characters that must walk, run, or gesture, **require a rigged `.glb` with embedded skeletal animations** (e.g., Quaternius, Khronos, Blender/Mixamo/AccuRIG auto-rigged `.glb`).
+     - If a species only has a static sculpted `.glb` available (e.g., sitting pose), **stage it in a pose that matches its sculpt** (resting, sunbathing, or partially submerged swimming where legs are hidden) and let **rigged companion wildlife + camera choreography + living foliage/water** carry the locomotion.
    - **Match Pose to Action**: Never float a perched/folded-wing bird in mid-air; either source a flying/spread-wing model or perch it naturally on a rock, branch, or ledge.
 3. **Engine Integration (`src/engine/model_loader.js`)**:
    - Add `"three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"` to `index.html`'s importmap.
