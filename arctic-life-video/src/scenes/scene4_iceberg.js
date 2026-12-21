@@ -275,19 +275,22 @@ export function createScene(THREE, { raster2d } = {}) {
 
   // --- 3D GLB Walrus Colony on the Foreground Ice Shelf ---
   const walrusConfigs = [
-    // Hero bull walrus
-    { x: -1.6, y: 0.64, z: 2.85, rotY: 0.45, targetSize: 3.4, phase: 0.0 },
-    // Companion walruses arranged naturally on the plateau at 3/4 hero angles
-    { x: 1.85, y: 0.64, z: 2.45, rotY: -0.52, targetSize: 2.7, phase: 1.7 },
-    { x: 0.25, y: 0.64, z: 4.45, rotY: 0.24, targetSize: 2.5, phase: 3.1 },
-    { x: 3.35, y: 0.64, z: 3.75, rotY: -0.78, targetSize: 2.2, phase: 4.5 },
+    // Hero bull walrus (high-res textured GLB)
+    { x: -1.85, y: 0.64, z: 2.75, rotY: 0.42, targetSize: 3.8, phase: 0.0 },
+    // Adult companions arranged in a cohesive herd at 3/4 hero angles
+    { x: 2.1, y: 0.64, z: 2.25, rotY: -0.55, targetSize: 3.4, phase: 1.7 },
+    { x: -0.1, y: 0.64, z: 4.55, rotY: 0.18, targetSize: 3.2, phase: 3.1 },
+    // Younger walrus resting near the edge of the herd
+    { x: 3.55, y: 0.64, z: 3.85, rotY: -0.82, targetSize: 2.2, phase: 4.5 },
   ];
 
   const walrusColony = walrusConfigs.map((cfg) => {
     const handle = loadGLBModel('./assets/models/walrus.glb', {
       targetSize: cfg.targetSize,
       groundToZero: true,
+      rotationX: -Math.PI / 2,
       roughnessOverride: 0.72,
+      metalnessOverride: 0.05,
     });
     handle.container.position.set(cfg.x, cfg.y, cfg.z);
     handle.container.rotation.y = cfg.rotY;

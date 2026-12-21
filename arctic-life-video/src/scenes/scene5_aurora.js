@@ -461,52 +461,58 @@ export function createScene(THREE, { raster2d } = {}) {
 
   // --- 3D GLB Animals on the Snow Ridge (3/4 hero angles under the Aurora) ---
   const heroReindeer = loadGLBModel('./assets/models/reindeer.glb', {
-    targetSize: 2.8,
+    targetSize: 3.4,
     groundToZero: true,
+    preferredClip: 'Idle',
+    timeScale: 0.78,
     emissiveColor: 0x0d423e,
-    emissiveIntensity: 0.24,
-    roughnessOverride: 0.65,
+    emissiveIntensity: 0.18,
   });
-  const heroX = -1.75;
-  const heroZ = 3.1;
-  const heroBaseRotY = 0.62;
+  const heroX = -2.1;
+  const heroZ = 3.0;
+  const heroBaseRotY = 0.58;
   heroReindeer.container.position.set(heroX, getRidgeHeight(heroX, heroZ) - 0.06, heroZ);
   heroReindeer.container.rotation.y = heroBaseRotY;
   group.add(heroReindeer.container);
 
   const companionReindeer = loadGLBModel('./assets/models/reindeer.glb', {
-    targetSize: 2.3,
+    targetSize: 2.9,
     groundToZero: true,
+    preferredClip: 'Idle_2',
+    timeScale: 0.86,
     emissiveColor: 0x0a3440,
-    emissiveIntensity: 0.22,
-    roughnessOverride: 0.68,
+    emissiveIntensity: 0.16,
   });
-  const compX = -0.15;
-  const compZ = 3.75;
-  const compBaseRotY = 0.34;
+  const compX = 0.05;
+  const compZ = 3.8;
+  const compBaseRotY = 0.32;
   companionReindeer.container.position.set(compX, getRidgeHeight(compX, compZ) - 0.05, compZ);
   companionReindeer.container.rotation.y = compBaseRotY;
   group.add(companionReindeer.container);
 
   const arcticFox = loadGLBModel('./assets/models/arctic_fox.glb', {
-    targetSize: 1.35,
+    targetSize: 1.6,
     groundToZero: true,
-    tintColor: 0xeaf4ff,
+    materialMap: {
+      Main: 0xf4f7fb,
+      Main_Light: 0xffffff,
+      Grey: 0xd8e2ec,
+    },
+    preferredClip: 'Idle',
+    timeScale: 0.82,
     emissiveColor: 0x103c48,
-    emissiveIntensity: 0.24,
-    preferredClip: 'Survey',
-    timeScale: 0.75,
+    emissiveIntensity: 0.14,
   });
-  const foxX = 2.05;
-  const foxZ = 4.15;
-  const foxBaseRotY = -0.58;
+  const foxX = 2.45;
+  const foxZ = 4.2;
+  const foxBaseRotY = -0.56;
   arcticFox.container.position.set(foxX, getRidgeHeight(foxX, foxZ) - 0.04, foxZ);
   arcticFox.container.rotation.y = foxBaseRotY;
   group.add(arcticFox.container);
 
   // Subtle aurora-tinted rim light dedicated to crisply outlining the ridge animals
-  const animalRimLight = new THREE.PointLight(0x4effd6, 1.4, 18, 1.5);
-  animalRimLight.position.set(0.2, 4.8, 0.8);
+  const animalRimLight = new THREE.PointLight(0x4effd6, 1.55, 22, 1.45);
+  animalRimLight.position.set(0.2, 5.2, 0.6);
   group.add(animalRimLight);
 
   // --- Gentle Falling Snow ---
@@ -542,23 +548,12 @@ export function createScene(THREE, { raster2d } = {}) {
     arcticFox.update(dt);
 
     // Subtle aurora rim pulse on the ridge animals
-    animalRimLight.intensity = 1.15 + pulseA * 0.55;
+    animalRimLight.intensity = 1.3 + pulseA * 0.6;
 
-    // Gentle life-like breathing & sky-gazing motion
-    const heroBreath = 1 + Math.sin(localTime * 1.35) * 0.014;
-    heroReindeer.container.scale.set(1, heroBreath, 1);
-    heroReindeer.container.rotation.x = -0.05 + Math.sin(localTime * 0.65) * 0.025;
-    heroReindeer.container.rotation.y = heroBaseRotY + Math.sin(localTime * 0.35) * 0.05;
-
-    const compBreath = 1 + Math.sin(localTime * 1.55 + 1.1) * 0.015;
-    companionReindeer.container.scale.set(1, compBreath, 1);
-    companionReindeer.container.rotation.x = -0.06 + Math.sin(localTime * 0.8 + 0.9) * 0.03;
-    companionReindeer.container.rotation.y = compBaseRotY + Math.sin(localTime * 0.42 + 0.7) * 0.06;
-
-    const foxBreath = 1 + Math.sin(localTime * 1.9 + 2.0) * 0.016;
-    arcticFox.container.scale.set(1, foxBreath, 1);
-    arcticFox.container.rotation.x = -0.04 + Math.sin(localTime * 0.95 + 1.6) * 0.025;
-    arcticFox.container.rotation.y = foxBaseRotY + Math.sin(localTime * 0.48 + 1.3) * 0.07;
+    // Gentle sky-gazing yaw motion (skeletal Idle/Idle_2 clips handle natural breathing & head movement)
+    heroReindeer.container.rotation.y = heroBaseRotY + Math.sin(localTime * 0.35) * 0.04;
+    companionReindeer.container.rotation.y = compBaseRotY + Math.sin(localTime * 0.42 + 0.7) * 0.05;
+    arcticFox.container.rotation.y = foxBaseRotY + Math.sin(localTime * 0.48 + 1.3) * 0.06;
 
     // Update falling snow particles
     const posArr = snow.positions;

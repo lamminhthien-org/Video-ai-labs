@@ -1,7 +1,7 @@
 /**
  * Scene 2: Arctic Tundra — Arctic Fox & Snowy Owl
  * Stylized 3D winter tundra with rolling snow hills, frosty rocks, snow-dusted shrubs,
- * a rigged 3D Arctic Fox (GLB), a gliding 3D Snowy Owl (GLB), and wind-blown snow.
+ * a rigged 3D Arctic Fox (GLB), a perched 3D Snowy Owl (GLB) on a snowy boulder, and wind-blown snow.
  */
 
 import { loadGLBModel } from '../engine/model_loader.js';
@@ -229,12 +229,18 @@ export function createScene(THREE, { raster2d } = {}) {
     return sGroup;
   }
 
-  // Scatter rocks, pines, and shrubs outside the immediate fox trail
+  // Hero rocky outcrop coordinates for the perched Snowy Owl (midground along the fox trail)
+  const owlPerchX = 1.2;
+  const owlPerchZ = Math.sin(owlPerchX * 0.09) * 4.0 - 2.35;
+  const owlPerchGroundY = getTerrainHeight(owlPerchX, owlPerchZ);
+
+  // Scatter rocks, pines, and shrubs outside the immediate fox trail & owl outcrop
   for (let i = 0; i < 34; i++) {
     const x = (rand() - 0.5) * 74;
     const z = (rand() - 0.5) * 64;
     const trailZ = Math.sin(x * 0.09) * 4.0;
     if (Math.abs(z - trailZ) < 2.6) continue;
+    if (Math.hypot(x - owlPerchX, z - owlPerchZ) < 3.4) continue;
 
     const y = getTerrainHeight(x, z);
     const roll = rand();
@@ -259,22 +265,62 @@ export function createScene(THREE, { raster2d } = {}) {
   const foxModel = loadGLBModel('./assets/models/arctic_fox.glb', {
     targetSize: 2.4,
     groundToZero: true,
-    tintColor: 0xf4f8fc,
+    materialMap: { Main: 0xf4f7fb, Main_Light: 0xffffff, Grey: 0xd8e2ec },
     roughnessOverride: 0.78,
     preferredClip: 'Walk',
-    timeScale: 1.0,
+    timeScale: 0.85,
   });
   group.add(foxModel.container);
 
   // =========================================================================
-  // 5. 3D SNOWY OWL (Bubo scandiacus) — GLB Model
+  // 5. SNOW-COVERED ROCKY OUTCROP & PERCHED 3D SNOWY OWL (Bubo scandiacus)
   // =========================================================================
+  const owlPerchGroup = new THREE.Group();
+  owlPerchGroup.position.set(owlPerchX, owlPerchGroundY, owlPerchZ);
+
+  // Main flat-topped tundra boulder
+  const mainBoulder = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.95, 1.48, 1.55, 8),
+    rockMat
+  );
+  mainBoulder.position.y = 0.68;
+  mainBoulder.scale.set(1.18, 1.0, 1.02);
+  owlPerchGroup.add(mainBoulder);
+
+  // Flanking side rocks for a natural outcrop silhouette
+  const leftRock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.78, 0), rockMat);
+  leftRock.position.set(-1.12, 0.36, 0.25);
+  leftRock.scale.set(1.25, 0.78, 1.0);
+  owlPerchGroup.add(leftRock);
+
+  const rightRock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.68, 0), rockMat);
+  rightRock.position.set(1.05, 0.32, -0.18);
+  rightRock.scale.set(1.15, 0.72, 1.1);
+  owlPerchGroup.add(rightRock);
+
+  // Crisp snow cap resting across the flat top of the boulder
+  const perchSnowCap = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.92, 1.08, 0.22, 8),
+    frostCapMat
+  );
+  perchSnowCap.position.y = 1.44;
+  perchSnowCap.scale.set(1.14, 1.0, 0.98);
+  owlPerchGroup.add(perchSnowCap);
+
+  const sideSnowDrift = new THREE.Mesh(new THREE.DodecahedronGeometry(0.52, 0), frostCapMat);
+  sideSnowDrift.position.set(-1.05, 0.72, 0.22);
+  sideSnowDrift.scale.set(1.2, 0.35, 0.95);
+  owlPerchGroup.add(sideSnowDrift);
+
+  group.add(owlPerchGroup);
+
+  const owlPerchTopY = owlPerchGroundY + 1.54;
   const owlModel = loadGLBModel('./assets/models/snowy_owl.glb', {
-    targetSize: 1.8,
-    groundToZero: false,
-    tintColor: 0xf6f9fc,
+    targetSize: 1.55,
+    groundToZero: true,
     roughnessOverride: 0.72,
   });
+  owlModel.container.position.set(owlPerchX, owlPerchTopY, owlPerchZ);
   group.add(owlModel.container);
 
   // =========================================================================
@@ -321,27 +367,11 @@ export function createScene(THREE, { raster2d } = {}) {
   const lookTarget = new THREE.Vector3();
   const foxPos = new THREE.Vector3();
   const foxNextPos = new THREE.Vector3();
-  const owlPos = new THREE.Vector3();
-  const owlNextPos = new THREE.Vector3();
 
   function getFoxPosition(time, out) {
     const x = -18 + time * 2.45;
     const z = Math.sin(x * 0.09) * 4.0;
     const y = getTerrainHeight(x, z);
-    return out.set(x, y, z);
-  }
-
-  // Swoop the Snowy Owl visibly right through the upper-middle of the camera frame
-  function getOwlPosition(time, safeDuration, out) {
-    const p = THREE.MathUtils.clamp(time / safeDuration, 0, 1);
-    const fx = -18 + time * 2.45;
-    const fz = Math.sin(fx * 0.09) * 4.0;
-    const fy = getTerrainHeight(fx, fz);
-
-    // Sweeps from upper-left/back across the upper-middle of the hero frame
-    const x = fx - 4.2 + p * 8.6;
-    const y = fy + 2.45 + Math.sin(p * Math.PI * 2.0) * 0.45 + (1 - Math.sin(p * Math.PI)) * 0.6;
-    const z = fz - 2.3 + Math.sin(p * Math.PI) * 1.15;
     return out.set(x, y, z);
   }
 
@@ -358,17 +388,15 @@ export function createScene(THREE, { raster2d } = {}) {
     foxModel.container.lookAt(foxNextPos.x, foxNextPos.y, foxNextPos.z);
     foxModel.update(dt);
 
-    // --- Animate Snowy Owl gliding & swooping smoothly across the tundra sky ---
-    getOwlPosition(localTime, safeDuration, owlPos);
-    getOwlPosition(localTime + 0.12, safeDuration, owlNextPos);
-
-    const owlBob = Math.sin(localTime * 2.8) * 0.14;
-    owlModel.container.position.set(owlPos.x, owlPos.y - 0.75 + owlBob, owlPos.z);
-    owlModel.container.lookAt(owlNextPos.x, owlNextPos.y - 0.75 + owlBob, owlNextPos.z);
-
-    // Gentle banking & pitch glide into the swoop
-    owlModel.container.rotation.z += -0.18 * Math.cos(progress * Math.PI) + Math.sin(localTime * 2.2) * 0.06;
-    owlModel.container.rotation.x += Math.cos(localTime * 2.8) * 0.05;
+    // --- Perched Snowy Owl watching the Arctic Fox trot past ---
+    owlModel.container.position.set(owlPerchX, owlPerchTopY, owlPerchZ);
+    const angleToFox = Math.atan2(foxPos.x - owlPerchX, foxPos.z - owlPerchZ);
+    const gentleScan = Math.sin(localTime * 1.15) * 0.16;
+    owlModel.container.rotation.set(
+      Math.sin(localTime * 2.1) * 0.025,
+      angleToFox * 0.65 + gentleScan,
+      Math.cos(localTime * 1.5) * 0.02
+    );
     owlModel.update(dt);
 
     // --- Animate dense wind-blown snow particles centered around the hero fox ---
@@ -418,7 +446,7 @@ export function createScene(THREE, { raster2d } = {}) {
   return {
     id: 'scene2',
     title: 'Thợ Săn Tuyết Trắng',
-    subtitle: 'Trên cánh đồng tuyết bao la, cáo Bắc Cực lanh lợi sánh bước cùng cú tuyết sải cánh.',
+    subtitle: 'Trên cánh đồng tuyết bao la, cáo Bắc Cực lanh lợi sánh bước dưới ánh mắt cú tuyết trắng.',
     species: {
       name: 'Cáo & Cú Bắc Cực',
       latin: 'Vulpes lagopus · Bubo scandiacus',

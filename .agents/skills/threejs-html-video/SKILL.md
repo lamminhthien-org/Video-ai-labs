@@ -47,17 +47,23 @@ Organize every video project into a clean, reusable ES-module structure:
 Whenever a video features **animals, people, characters, vehicles, or intricate real-world objects**, **prefer real 3D `.glb`/`.gltf` models** over hand-coded Three.js primitives (spheres/boxes/cylinders):
 
 1. **Verified Free Direct-Download Sources (CC0 / CC-BY / MIT)**:
-   - **Poly Pizza** (`https://poly.pizza`, direct `https://static.poly.pizza/*.glb`, CC-BY 3.0 / CC0 — great for animals, nature, architecture, props).
-   - **KhronosGroup/glTF-Sample-Assets** (`https://github.com/KhronosGroup/glTF-Sample-Assets` — includes rigged animated models like `Fox.glb` with `Survey`, `Walk`, `Run` clips).
-   - **Kenney / Quaternius** (CC0 public domain 3D kits, often mirrored as direct `.glb` on GitHub).
+   - **Poly Pizza** (`https://poly.pizza`, direct `https://static.poly.pizza/*.glb`, CC-BY 3.0 / CC0 — great for animals, nature, architecture, props; includes Quaternius animated packs and Google Data Arts wildlife).
+   - **Mint.gg Free 3D Models** (`https://mint.gg/free-3d-models`, CC0 1.0 Public Domain, direct `.glb` downloads — high-detail textured organic models, 10k–25k triangles).
+   - **Quaternius / Kenney** (CC0 public domain 3D kits, e.g., *Ultimate Animated Animal Pack* with 20+ skeletal animations and clean multi-material slots for cohesive style).
+   - **KhronosGroup/glTF-Sample-Assets** (`https://github.com/KhronosGroup/glTF-Sample-Assets` — rigged animated reference models).
    - **Blender Exports**: Custom `.blend` scenes exported via `File -> Export -> glTF 2.0 (.glb)` with embedded textures and baked skeletal animations.
-2. **Download & Verification**:
+2. **Download, Quality & Style Cohesion Verification**:
    - Save models locally under `assets/models/<name>.glb` so playback and headless export work reliably offline without CORS issues.
-   - Always verify each downloaded `.glb` starts with the 4-byte `glTF` magic header (`head -c 4 file.glb`) and has a reasonable size (> 10 KB, ideally < 15 MB).
+   - Always verify each downloaded `.glb` starts with the 4-byte `glTF` magic header (`head -c 4 file.glb`) and has a reasonable size (prefer **> 100 KB** for hero organic subjects, < 15 MB). Avoid ultra-low-poly (< 50 KB) flat-shaded origami shapes or cartoonish toys mixed into realistic/documentary scenes.
+   - **Match Pose to Action**: Never float a perched/folded-wing bird in mid-air; either source a flying/spread-wing model or perch it naturally on a rock, branch, or ledge.
 3. **Engine Integration (`src/engine/model_loader.js`)**:
    - Add `"three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"` to `index.html`'s importmap.
    - Use `GLTFLoader` + `SkeletonUtils.clone` (required for cloning rigged/skinned models cleanly across multiple instances).
-   - Auto-normalize bounding box to `targetSize`, center X/Z, ground `min.y` to `0`, enable shadows, optionally tint/adjust PBR materials (e.g., tinting a fox model snowy white for an Arctic scene), and wire up `THREE.AnimationMixer` for embedded clips.
+   - **Critical `SkinnedMesh` & Orientation Fixes**:
+     - Set `child.frustumCulled = false` on all loaded meshes so rigged/animated `SkinnedMesh` models with small bind-pose bounding spheres are never culled out of frame.
+     - Support pre-grounding `rotationX` / `rotationZ` (for Z-up exported `.glb` models that otherwise stand vertically) and call `model.updateMatrixWorld(true)` **before** measuring `THREE.Box3().setFromObject(model)`.
+     - Support `materialMap` (`{ [materialName]: hexColor }`) to selectively recolor fur/clothing materials while preserving dark eyes/noses/details, and `smoothNormals: true` (`computeVertexNormals()` + `flatShading = false`) to soften faceted organic meshes.
+   - Auto-normalize bounding box to `targetSize`, center X/Z, ground `min.y` to `0`, enable shadows, and wire up `THREE.AnimationMixer` for embedded clips.
    - Register every load in `window.__modelsReady` and await `window.__modelsReady()` in `scripts/export-webm.mjs` before clicking `#btn-start` (and serve `.glb` as `model/gltf-binary`).
 
 ## Shared Scene Module Contract (Domain-Agnostic)

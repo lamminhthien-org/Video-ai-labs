@@ -43,9 +43,13 @@ export function loadGLBModel(url, options = {}) {
   const {
     targetSize = 2.0,
     groundToZero = true,
+    rotationX = 0,
     rotationY = 0,
+    rotationZ = 0,
     tintColor = null,
     overrideColor = null,
+    materialMap = null, // optional { [materialName]: hexColor } for selective recoloring (e.g. fur white, keep eyes/nose dark)
+    smoothNormals = false,
     emissiveColor = null,
     emissiveIntensity = 0.0,
     roughnessOverride = null,
@@ -61,6 +65,15 @@ export function loadGLBModel(url, options = {}) {
   const ready = loadRawGLTF(url)
     .then((gltf) => {
       const model = cloneSkinned(gltf.scene);
+
+      // Apply pre-grounding orientation fixes (e.g. Z-up to Y-up via rotationX)
+      if (rotationX !== 0 || rotationZ !== 0) {
+        model.rotation.x += rotationX;
+        model.rotation.z += rotationZ;
+      }
+
+      // Ensure world matrices & skeletons are up to date before measuring bounds
+      model.updateMatrixWorld(true);
 
       // Normalize bounding box
       const box = new THREE.Box3().setFromObject(model);
@@ -96,17 +109,28 @@ export function loadGLBModel(url, options = {}) {
         container.add(model);
       }
 
-      // Material adjustments & shadows
+      // Material adjustments, shadows & disable frustum culling for rigged/animated meshes
       model.traverse((child) => {
         if (!child.isMesh) return;
         child.castShadow = true;
         child.receiveShadow = true;
+        child.frustumCulled = false;
+        if (smoothNormals && child.geometry) {
+          child.geometry.computeVertexNormals();
+        }
 
         const mats = Array.isArray(child.material) ? child.material : [child.material];
         const clonedMats = mats.map((m) => {
           if (!m) return m;
           const mat = m.clone();
-          if (overrideColor !== null && mat.color) {
+          if (smoothNormals && 'flatShading' in mat) {
+            mat.flatShading = false;
+            mat.needsUpdate = true;
+          }
+          if (materialMap && mat.name && Object.prototype.hasOwnProperty.call(materialMap, mat.name) && mat.color) {
+            mat.color.set(materialMap[mat.name]);
+            mat.needsUpdate = true;
+          } else if (overrideColor !== null && mat.color) {
             mat.map = null;
             mat.vertexColors = false;
             mat.color.set(overrideColor);

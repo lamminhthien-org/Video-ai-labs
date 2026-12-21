@@ -20,8 +20,8 @@ export function createScene(THREE, { raster2d }) {
   sunLight.position.copy(sunPos);
   group.add(sunLight);
 
-  // Subtle cool-blue rim light from opposite side for depth
-  const rimLight = new THREE.DirectionalLight(0x6e9fd8, 0.55);
+  // Cool-blue rim light from opposite side for crisp silhouette separation
+  const rimLight = new THREE.DirectionalLight(0x7ab4f0, 0.85);
   rimLight.position.set(24, 14, 30);
   group.add(rimLight);
 
@@ -296,11 +296,13 @@ export function createScene(THREE, { raster2d }) {
   const motherModel = loadGLBModel('./assets/models/polar_bear.glb', {
     targetSize: 3.4,
     groundToZero: true,
-    overrideColor: 0xf0f5fa,
-    emissiveColor: 0x1a2838,
-    emissiveIntensity: 0.12,
-    roughnessOverride: 0.78,
+    overrideColor: 0xf4f7fa,
+    smoothNormals: true,
+    emissiveColor: 0xdbe8f5,
+    emissiveIntensity: 0.08,
+    roughnessOverride: 0.82,
     metalnessOverride: 0.02,
+    timeScale: 0.45,
   });
   const motherBaseRotY = 0.35;
   motherModel.container.position.set(-0.95, iceSurfaceY, -0.5);
@@ -310,11 +312,13 @@ export function createScene(THREE, { raster2d }) {
   const cubModel = loadGLBModel('./assets/models/polar_bear.glb', {
     targetSize: 1.75,
     groundToZero: true,
-    overrideColor: 0xf5f9fd,
-    emissiveColor: 0x1a2838,
-    emissiveIntensity: 0.12,
-    roughnessOverride: 0.8,
+    overrideColor: 0xf4f7fa,
+    smoothNormals: true,
+    emissiveColor: 0xdbe8f5,
+    emissiveIntensity: 0.08,
+    roughnessOverride: 0.82,
     metalnessOverride: 0.02,
+    timeScale: 0.6,
   });
   const cubBaseRotY = -0.15;
   cubModel.container.position.set(1.15, iceSurfaceY, 0.25);
