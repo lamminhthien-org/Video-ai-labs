@@ -337,33 +337,84 @@ export function createScene(THREE, { raster2d }) {
     reedClusters.push({ group: cluster, phase: clusterIdx * 0.9 });
   });
 
-  // --- Cozy Grounded Herd of 4 Capybaras (3 Adults + 1 Baby) ---
+  // --- Cozy Grounded Herd of 4 Rigged & Animated Capybaras (3 Adults + 1 Baby) ---
   const capySpecs = [
-    { x: -1.05, y: 0.33, z: 3.5, targetSize: 2.3, rotY: 0.48, phase: 0.0, isBaby: false },
-    { x: 1.15, y: 0.33, z: 3.25, targetSize: 2.0, rotY: -0.52, phase: 1.4, isBaby: false },
-    { x: -2.35, y: 0.35, z: 4.35, targetSize: 1.85, rotY: 0.68, phase: 2.7, isBaby: false },
-    { x: 0.08, y: 0.34, z: 4.35, targetSize: 1.1, rotY: -0.15, phase: 3.9, isBaby: true },
+    {
+      role: 'adult_idle',
+      x: -1.1,
+      y: 0.33,
+      z: 3.45,
+      targetSize: 2.3,
+      rotY: 0.45,
+      preferredClip: 'idle',
+      timeScale: 0.85,
+      phase: 0.0,
+      isBaby: false,
+    },
+    {
+      role: 'adult_sleep',
+      x: 1.25,
+      y: 0.33,
+      z: 3.25,
+      targetSize: 2.1,
+      rotY: -0.55,
+      preferredClip: 'sleep',
+      timeScale: 0.75,
+      phase: 1.4,
+      isBaby: false,
+    },
+    {
+      role: 'adult_eat',
+      x: -2.4,
+      y: 0.35,
+      z: 4.35,
+      targetSize: 1.9,
+      rotY: 0.7,
+      preferredClip: 'eat',
+      timeScale: 0.9,
+      phase: 2.7,
+      isBaby: false,
+    },
+    {
+      role: 'baby_walk',
+      x: -0.35,
+      y: 0.34,
+      z: 4.65,
+      targetX: 0.55,
+      targetZ: 3.72,
+      targetSize: 1.15,
+      rotY: Math.atan2(0.55 - -0.35, 3.72 - 4.65),
+      preferredClip: 'walk',
+      timeScale: 0.85,
+      phase: 3.9,
+      isBaby: true,
+    },
   ];
 
   const herd = [];
   for (const spec of capySpecs) {
-    const capy = loadGLBModel('./assets/models/capybara.glb', {
+    const capy = loadGLBModel('./assets/models/capybara_animated.glb', {
       targetSize: spec.targetSize,
       groundToZero: true,
+      smoothNormals: true,
       rotationY: spec.rotY,
+      preferredClip: spec.preferredClip,
       emissiveColor: 0x3a2414,
       emissiveIntensity: 0.18,
       roughnessOverride: 0.78,
-      timeScale: spec.isBaby ? 1.05 : 0.7,
+      timeScale: spec.timeScale,
     });
     capy.container.position.set(spec.x, spec.y, spec.z);
     group.add(capy.container);
     animatedModels.push(capy);
     herd.push({
       container: capy.container,
+      role: spec.role,
       baseX: spec.x,
       baseY: spec.y,
       baseZ: spec.z,
+      targetX: spec.targetX,
+      targetZ: spec.targetZ,
       baseRotY: spec.rotY,
       phase: spec.phase,
       isBaby: spec.isBaby,
@@ -482,11 +533,15 @@ export function createScene(THREE, { raster2d }) {
       m.update(dt);
     }
 
-    // Cozy grounded herd: all 4 capybaras remain peacefully planted with gentle breathing only
+    // Twilight herd choreography: baby walks gently toward its sleeping parent
     for (const member of herd) {
-      const breathSpeed = member.isBaby ? 1.85 : 1.35;
-      const breath = Math.sin(localTime * breathSpeed + member.phase);
-      member.container.scale.set(1.0, 1.0 + breath * 0.014, 1.0);
+      if (member.role === 'baby_walk') {
+        const walkProgress = Math.min(1, t * 1.12);
+        const smoothWalk = 0.5 - 0.5 * Math.cos(walkProgress * Math.PI);
+        const bx = member.baseX + (member.targetX - member.baseX) * smoothWalk;
+        const bz = member.baseZ + (member.targetZ - member.baseZ) * smoothWalk;
+        member.container.position.set(bx, member.baseY, bz);
+      }
     }
 
     // 3 storks gliding home across the glowing purple-gold sunset sky

@@ -355,24 +355,30 @@ export function createScene(THREE, { raster2d }) {
     palmNodes.push({ container: palm.container, phase: idx * 0.9 });
   });
 
-  // ── Hero Capybara (Center Foreground, Calm & Grounded) ───────────────────
+  // ── Hero Capybara (Center Foreground, Rigged & Animated Idle) ────────────
   const heroBaseRotY = 0.48;
-  const heroCapybara = loadGLBModel('./assets/models/capybara.glb', {
+  const heroCapybara = loadGLBModel('./assets/models/capybara_animated.glb', {
     targetSize: 2.5,
     groundToZero: true,
     rotationY: heroBaseRotY,
+    preferredClip: 'idle',
+    timeScale: 0.9,
+    smoothNormals: true,
     roughnessOverride: 0.85,
   });
   heroCapybara.container.position.set(0, 0.04, 0);
   group.add(heroCapybara.container);
   animatedModels.push(heroCapybara);
 
-  // ── Second Capybara: Peacefully Resting & Sunbathing Nearby ──────────────
+  // ── Companion Capybara: Grazing Peacefully on the Lush Grass Nearby ──────
   const companionBaseRotY = 1.05;
-  const companionCapybara = loadGLBModel('./assets/models/capybara.glb', {
-    targetSize: 1.6,
+  const companionCapybara = loadGLBModel('./assets/models/capybara_animated.glb', {
+    targetSize: 1.85,
     groundToZero: true,
     rotationY: companionBaseRotY,
+    preferredClip: 'eat',
+    timeScale: 1.0,
+    smoothNormals: true,
     roughnessOverride: 0.86,
   });
   companionCapybara.container.position.set(-2.6, 0.02, -1.45);
@@ -456,13 +462,10 @@ export function createScene(THREE, { raster2d }) {
 
     const progress = duration > 0 ? THREE.MathUtils.clamp(localTime / duration, 0, 1) : 0;
 
-    // 1. Hero Capybara: calm, grounded sunbathing with subtle breathing only
-    const heroBreath = Math.sin(localTime * 1.45) * 0.013;
-    heroCapybara.container.scale.set(1, 1 + heroBreath, 1);
-
-    // 2. Companion Capybara: peacefully resting grounded on the meadow with subtle breathing
-    const compBreath = Math.sin(localTime * 1.3 + 1.4) * 0.013;
-    companionCapybara.container.scale.set(1, 1 + compBreath, 1);
+    // 1. Hero Capybara & Companion Capybara: driven by skeletal clips ('idle' & 'eat')
+    // via animatedModels[i].update(dt) above, with a gentle grazing head/body turn on companion
+    companionCapybara.container.rotation.y =
+      companionBaseRotY + Math.sin(localTime * 0.4) * 0.06;
 
     // 3. Parrot 1: swoops in gracefully during first 2.4s, then hovers/perches above hero's back
     const swoopT = THREE.MathUtils.smoothstep(localTime, 0.0, 2.4);

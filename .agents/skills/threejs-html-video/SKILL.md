@@ -51,6 +51,7 @@ Whenever a video features **animals, people, characters, vehicles, or intricate 
    - **Poly Pizza** (`https://poly.pizza`, direct `https://static.poly.pizza/*.glb`, CC-BY 3.0 / CC0 — great for animals, nature, architecture, props; includes Quaternius animated packs and Google Data Arts wildlife).
    - **Mint.gg Free 3D Models** (`https://mint.gg/free-3d-models`, CC0 1.0 Public Domain, direct `.glb` downloads — high-detail textured organic models, 10k–25k triangles).
    - **Quaternius / Kenney** (CC0 public domain 3D kits, e.g., *Ultimate Animated Animal Pack* with 20+ skeletal animations and clean multi-material slots for cohesive style).
+   - **Animundo** (`https://animundo.app/animals/<species>/<species>.glb`, CC BY 4.0 — rigged & animated low/mid-poly wildlife `.glb` models with `walk`, `run`, `eat`, `idle`, `sleep` skeletal clips, e.g. `capybara.glb`).
    - **KhronosGroup/glTF-Sample-Assets** (`https://github.com/KhronosGroup/glTF-Sample-Assets` — rigged animated reference models).
    - **Blender Exports**: Custom `.blend` scenes exported via `File -> Export -> glTF 2.0 (.glb)` with embedded textures and baked skeletal animations.
 2. **Download, Quality, Rigging & Style Cohesion Verification**:

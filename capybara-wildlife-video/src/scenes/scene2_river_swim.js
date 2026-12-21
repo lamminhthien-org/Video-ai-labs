@@ -456,26 +456,30 @@ export function createScene(THREE, { raster2d } = {}) {
   group.add(splashPoints);
 
   // --- Wildlife Models ---
-  // 1. Lead Swimming Capybara (deep-water glide: sitting legs hidden cleanly below emerald surface)
-  const leadCapy = loadGLBModel('./assets/models/capybara.glb', {
-    targetSize: 2.15,
+  // 1. Lead Swimming Capybara (rigged & animated paddling through the emerald water)
+  const leadCapy = loadGLBModel('./assets/models/capybara_animated.glb', {
+    targetSize: 2.1,
     groundToZero: true,
+    preferredClip: 'walk',
+    smoothNormals: true,
     rotationY: 0,
-    timeScale: 1.0,
+    timeScale: 1.1,
   });
-  const leadCapyBaseY = -0.92;
+  const leadCapyBaseY = -0.6;
   leadCapy.container.position.set(0.0, leadCapyBaseY, -4.0);
   group.add(leadCapy.container);
   modelUpdaters.push(leadCapy);
 
-  // 2. Companion Swimming Capybara (deep-water glide alongside)
-  const secondCapy = loadGLBModel('./assets/models/capybara.glb', {
-    targetSize: 1.75,
+  // 2. Companion Swimming Capybara (rigged & animated paddling alongside)
+  const secondCapy = loadGLBModel('./assets/models/capybara_animated.glb', {
+    targetSize: 2.1,
     groundToZero: true,
+    preferredClip: 'walk',
+    smoothNormals: true,
     rotationY: 0.08,
-    timeScale: 1.05,
+    timeScale: 1.1,
   });
-  const secondCapyBaseY = -0.75;
+  const secondCapyBaseY = -0.62;
   secondCapy.container.position.set(-2.2, secondCapyBaseY, -6.2);
   group.add(secondCapy.container);
   modelUpdaters.push(secondCapy);

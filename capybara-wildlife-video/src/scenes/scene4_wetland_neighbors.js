@@ -396,27 +396,38 @@ export function createScene(THREE, { raster2d } = {}) {
   }
 
   // ---------------------------------------------------------------------------
-  // 7. Wildlife: Grounded Sunbathing Capybaras, Caiman, Turtle & Rigged Neighbors
+  // 7. Wildlife: Rigged Capybaras (Grazing & Walking), Caiman, Turtle & Neighbors
   // ---------------------------------------------------------------------------
-  // Adult Capybara resting peacefully on the sunlit golden shoreline
-  const capy1 = loadGLBModel('./assets/models/capybara.glb', {
+  // Grazing Capybara 1 actively grazing on the lush Pantanal shoreline grass
+  const capy1 = loadGLBModel('./assets/models/capybara_animated.glb', {
     targetSize: 2.2,
     groundToZero: true,
     rotationY: 0.72,
+    preferredClip: 'eat',
+    timeScale: 1.0,
+    smoothNormals: true,
   });
   const capy1Pos = { x: -4.05, z: -0.45 };
   capy1.container.position.set(capy1Pos.x, getBankHeight(capy1Pos.x, capy1Pos.z) - 0.02, capy1Pos.z);
   group.add(capy1.container);
   animatedModels.push(capy1);
 
-  // Younger / Smaller Capybara resting peacefully alongside
-  const capy2 = loadGLBModel('./assets/models/capybara.glb', {
-    targetSize: 1.5,
+  // Walking Capybara 2 strolling leisurely along the golden shoreline toward Capybara 1
+  const capy2 = loadGLBModel('./assets/models/capybara_animated.glb', {
+    targetSize: 1.75,
     groundToZero: true,
-    rotationY: 0.38,
+    preferredClip: 'walk',
+    timeScale: 0.9,
+    smoothNormals: true,
   });
-  const capy2Pos = { x: -2.05, z: 0.25 };
-  capy2.container.position.set(capy2Pos.x, getBankHeight(capy2Pos.x, capy2Pos.z) - 0.02, capy2Pos.z);
+  const capy2Start = { x: -0.45, z: 0.45 };
+  const capy2End = { x: -2.55, z: -0.05 };
+  capy2.container.position.set(
+    capy2Start.x,
+    getBankHeight(capy2Start.x, capy2Start.z) - 0.02,
+    capy2Start.z
+  );
+  capy2.container.rotation.y = Math.atan2(capy2End.x - capy2Start.x, capy2End.z - capy2Start.z);
   group.add(capy2.container);
   animatedModels.push(capy2);
 
@@ -506,14 +517,29 @@ export function createScene(THREE, { raster2d } = {}) {
     // Smooth ease-in-out for panoramic sweep
     const ease = t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 
-    // Update all embedded GLB animations (fox, flamingos, fish, etc.)
+    // Update all embedded GLB animations (capybaras, fox, flamingos, fish, etc.)
     for (const m of animatedModels) {
       m.update(dt);
     }
 
-    // Grounded sunbathing capybaras: subtle, natural breathing only (scale.y ±1.3%, zero sliding/rocking)
-    capy1.container.scale.y = 1 + Math.sin(localTime * 1.35) * 0.013;
-    capy2.container.scale.y = 1 + Math.sin(localTime * 1.6 + 1.4) * 0.013;
+    // Walking Capybara 2: leisurely stroll along the golden Pantanal shoreline toward Grazing Capybara 1
+    const walkProg = t;
+    const walkProgNext = Math.min(walkProg + 0.02, 1);
+    const c2x = capy2Start.x + (capy2End.x - capy2Start.x) * walkProg;
+    const c2z =
+      capy2Start.z +
+      (capy2End.z - capy2Start.z) * walkProg +
+      Math.sin(walkProg * Math.PI) * 0.22;
+    const c2NextX = capy2Start.x + (capy2End.x - capy2Start.x) * walkProgNext;
+    const c2NextZ =
+      capy2Start.z +
+      (capy2End.z - capy2Start.z) * walkProgNext +
+      Math.sin(walkProgNext * Math.PI) * 0.22;
+    const c2y = getBankHeight(c2x, c2z) - 0.02;
+    capy2.container.position.set(c2x, c2y, c2z);
+    if (walkProgNext > walkProg) {
+      capy2.container.rotation.y = Math.atan2(c2NextX - c2x, c2NextZ - c2z);
+    }
 
     // Black Caiman: slow, grounded sunbathing breath near the water's edge
     const caimanBreath = 1 + Math.sin(localTime * 0.95) * 0.018;
