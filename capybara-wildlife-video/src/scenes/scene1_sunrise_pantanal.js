@@ -1,4 +1,5 @@
 import { loadGLBModel } from '../engine/model_loader.js';
+import { createCapybaraRig } from '../engine/capybara_rig.js';
 
 /**
  * Scene 1: Bình Minh Pantanal
@@ -301,58 +302,55 @@ export function createScene(THREE, { raster2d }) {
     group.add(rock);
   });
 
-  // --- Rigged & Animated Hero Family of 3 Capybaras (walking mother & baby, grazing father) ---
+  // --- Articulated Furry Hero Family of 3 Capybaras (walking mother & baby, grazing father) ---
   const motherStart = { x: -3.2, z: 0.35 };
   const motherEnd = { x: 1.4, z: 2.15 };
   const motherHeading = Math.atan2(motherEnd.x - motherStart.x, motherEnd.z - motherStart.z);
-  const motherCapy = loadGLBModel('./assets/models/capybara_animated.glb', {
-    targetSize: 2.2,
-    groundToZero: true,
-    preferredClip: 'walk',
-    smoothNormals: true,
-    timeScale: 0.95,
+  const motherCapy = createCapybaraRig(THREE, {
+    scale: 1.15,
+    furTint: 0x8c6239,
+    mode: 'walk',
+    phase: 0.0,
   });
-  motherCapy.container.position.set(
+  motherCapy.group.position.set(
     motherStart.x,
     getBankHeight(motherStart.x, motherStart.z) - 0.02,
     motherStart.z
   );
-  motherCapy.container.rotation.y = motherHeading;
-  group.add(motherCapy.container);
+  motherCapy.group.rotation.y = motherHeading;
+  group.add(motherCapy.group);
 
   const babyStart = { x: -4.15, z: 0.78 };
   const babyEnd = { x: 0.45, z: 2.58 };
   const babyHeading = Math.atan2(babyEnd.x - babyStart.x, babyEnd.z - babyStart.z);
-  const babyCapy = loadGLBModel('./assets/models/capybara_animated.glb', {
-    targetSize: 1.15,
-    groundToZero: true,
-    preferredClip: 'walk',
-    smoothNormals: true,
-    timeScale: 1.25,
+  const babyCapy = createCapybaraRig(THREE, {
+    scale: 0.62,
+    furTint: 0xa07549,
+    mode: 'walk',
+    phase: 1.2,
   });
-  babyCapy.container.position.set(
+  babyCapy.group.position.set(
     babyStart.x,
     getBankHeight(babyStart.x, babyStart.z) - 0.02,
     babyStart.z
   );
-  babyCapy.container.rotation.y = babyHeading;
-  group.add(babyCapy.container);
+  babyCapy.group.rotation.y = babyHeading;
+  group.add(babyCapy.group);
 
   const fatherPos = { x: -1.15, z: 2.85 };
-  const fatherCapy = loadGLBModel('./assets/models/capybara_animated.glb', {
-    targetSize: 2.3,
-    groundToZero: true,
-    preferredClip: 'eat',
-    smoothNormals: true,
-    timeScale: 1.0,
-    rotationY: 0.55,
+  const fatherCapy = createCapybaraRig(THREE, {
+    scale: 1.22,
+    furTint: 0x7d5531,
+    mode: 'graze',
+    phase: 2.5,
   });
-  fatherCapy.container.position.set(
+  fatherCapy.group.position.set(
     fatherPos.x,
     getBankHeight(fatherPos.x, fatherPos.z) - 0.02,
     fatherPos.z
   );
-  group.add(fatherCapy.container);
+  fatherCapy.group.rotation.y = 0.55;
+  group.add(fatherCapy.group);
 
   // --- Rigged Marsh Deer walking across the background meadow ---
   const marshDeer = loadGLBModel('./assets/models/deer_animated.glb', {
@@ -475,23 +473,23 @@ export function createScene(THREE, { raster2d }) {
     const t = duration > 0 ? Math.min(1, Math.max(0, localTime / duration)) : 0;
     const smoothT = t * t * (3 - 2 * t);
 
-    // 1. Rigged & Animated Capybara Family
+    // 1. Articulated Furry Capybara Family
     // Mother walking smoothly along the sunlit riverbank from left-back toward right-front
-    motherCapy.update(dt);
+    motherCapy.update(localTime, dt, 0.95);
     const mx = motherStart.x + (motherEnd.x - motherStart.x) * t;
     const mz = motherStart.z + (motherEnd.z - motherStart.z) * t;
-    motherCapy.container.position.set(mx, getBankHeight(mx, mz) - 0.02, mz);
-    motherCapy.container.rotation.y = motherHeading;
+    motherCapy.group.position.set(mx, getBankHeight(mx, mz) - 0.02, mz);
+    motherCapy.group.rotation.y = motherHeading;
 
     // Baby walking happily right beside/behind its mother
-    babyCapy.update(dt);
+    babyCapy.update(localTime, dt, 1.35);
     const bbx = babyStart.x + (babyEnd.x - babyStart.x) * t;
     const bbz = babyStart.z + (babyEnd.z - babyStart.z) * t;
-    babyCapy.container.position.set(bbx, getBankHeight(bbx, bbz) - 0.02, bbz);
-    babyCapy.container.rotation.y = babyHeading;
+    babyCapy.group.position.set(bbx, getBankHeight(bbx, bbz) - 0.02, bbz);
+    babyCapy.group.rotation.y = babyHeading;
 
-    // Father grazing on the lush riverbank grass in the foreground
-    fatherCapy.update(dt);
+    // Father grazing peacefully on the lush riverbank grass in the foreground
+    fatherCapy.update(localTime, dt, 1.0);
 
     // 2. Rigged Marsh Deer walking across the background meadow
     marshDeer.update(dt);

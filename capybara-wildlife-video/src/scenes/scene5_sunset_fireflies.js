@@ -1,4 +1,5 @@
 import { loadGLBModel } from '../engine/model_loader.js';
+import { createCapybaraRig } from '../engine/capybara_rig.js';
 
 function createTwilightSkyTexture(THREE) {
   const canvas = document.createElement('canvas');
@@ -337,41 +338,41 @@ export function createScene(THREE, { raster2d }) {
     reedClusters.push({ group: cluster, phase: clusterIdx * 0.9 });
   });
 
-  // --- Cozy Grounded Herd of 4 Rigged & Animated Capybaras (3 Adults + 1 Baby) ---
+  // --- Cozy Grounded Herd of 4 Articulated Furry Capybaras (3 Adults + 1 Baby) ---
   const capySpecs = [
     {
-      role: 'adult_idle',
+      role: 'adult_1',
       x: -1.1,
       y: 0.33,
       z: 3.45,
-      targetSize: 2.3,
+      scale: 1.2,
       rotY: 0.45,
-      preferredClip: 'idle',
-      timeScale: 0.85,
+      mode: 'idle',
+      furTint: 0x8b623c,
       phase: 0.0,
       isBaby: false,
     },
     {
-      role: 'adult_sleep',
+      role: 'adult_2',
       x: 1.25,
       y: 0.33,
       z: 3.25,
-      targetSize: 2.1,
+      scale: 1.1,
       rotY: -0.55,
-      preferredClip: 'sleep',
-      timeScale: 0.75,
+      mode: 'idle',
+      furTint: 0x7d5531,
       phase: 1.4,
       isBaby: false,
     },
     {
-      role: 'adult_eat',
+      role: 'adult_3',
       x: -2.4,
       y: 0.35,
       z: 4.35,
-      targetSize: 1.9,
+      scale: 1.0,
       rotY: 0.7,
-      preferredClip: 'eat',
-      timeScale: 0.9,
+      mode: 'graze',
+      furTint: 0x9a6f44,
       phase: 2.7,
       isBaby: false,
     },
@@ -382,10 +383,10 @@ export function createScene(THREE, { raster2d }) {
       z: 4.65,
       targetX: 0.55,
       targetZ: 3.72,
-      targetSize: 1.15,
+      scale: 0.62,
       rotY: Math.atan2(0.55 - -0.35, 3.72 - 4.65),
-      preferredClip: 'walk',
-      timeScale: 0.85,
+      mode: 'walk',
+      furTint: 0xa47a4d,
       phase: 3.9,
       isBaby: true,
     },
@@ -393,22 +394,18 @@ export function createScene(THREE, { raster2d }) {
 
   const herd = [];
   for (const spec of capySpecs) {
-    const capy = loadGLBModel('./assets/models/capybara_animated.glb', {
-      targetSize: spec.targetSize,
-      groundToZero: true,
-      smoothNormals: true,
-      rotationY: spec.rotY,
-      preferredClip: spec.preferredClip,
-      emissiveColor: 0x3a2414,
-      emissiveIntensity: 0.18,
-      roughnessOverride: 0.78,
-      timeScale: spec.timeScale,
+    const capy = createCapybaraRig(THREE, {
+      scale: spec.scale,
+      mode: spec.mode,
+      furTint: spec.furTint,
+      phase: spec.phase,
     });
-    capy.container.position.set(spec.x, spec.y, spec.z);
-    group.add(capy.container);
-    animatedModels.push(capy);
+    capy.group.position.set(spec.x, spec.y, spec.z);
+    capy.group.rotation.y = spec.rotY;
+    group.add(capy.group);
     herd.push({
-      container: capy.container,
+      capy,
+      container: capy.group,
       role: spec.role,
       baseX: spec.x,
       baseY: spec.y,
@@ -533,8 +530,9 @@ export function createScene(THREE, { raster2d }) {
       m.update(dt);
     }
 
-    // Twilight herd choreography: baby walks gently toward its sleeping parent
+    // Update all articulated furry capybara rigs & twilight herd choreography
     for (const member of herd) {
+      member.capy.update(localTime, dt);
       if (member.role === 'baby_walk') {
         const walkProgress = Math.min(1, t * 1.12);
         const smoothWalk = 0.5 - 0.5 * Math.cos(walkProgress * Math.PI);

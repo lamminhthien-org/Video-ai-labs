@@ -1,4 +1,5 @@
 import { loadGLBModel } from '../engine/model_loader.js';
+import { createCapybaraRig } from '../engine/capybara_rig.js';
 
 export function createScene(THREE, { raster2d }) {
   const group = new THREE.Group();
@@ -355,35 +356,29 @@ export function createScene(THREE, { raster2d }) {
     palmNodes.push({ container: palm.container, phase: idx * 0.9 });
   });
 
-  // ── Hero Capybara (Center Foreground, Rigged & Animated Idle) ────────────
+  // ── Hero Capybara (Center Foreground, Articulated Furry Rig — Idle) ───────
   const heroBaseRotY = 0.48;
-  const heroCapybara = loadGLBModel('./assets/models/capybara_animated.glb', {
-    targetSize: 2.5,
-    groundToZero: true,
-    rotationY: heroBaseRotY,
-    preferredClip: 'idle',
-    timeScale: 0.9,
-    smoothNormals: true,
-    roughnessOverride: 0.85,
+  const heroCapybara = createCapybaraRig(THREE, {
+    scale: 1.32,
+    mode: 'idle',
+    furTint: 0x8b623c,
+    phase: 0,
   });
-  heroCapybara.container.position.set(0, 0.04, 0);
-  group.add(heroCapybara.container);
-  animatedModels.push(heroCapybara);
+  heroCapybara.group.position.set(0, 0.04, 0);
+  heroCapybara.group.rotation.y = heroBaseRotY;
+  group.add(heroCapybara.group);
 
   // ── Companion Capybara: Grazing Peacefully on the Lush Grass Nearby ──────
   const companionBaseRotY = 1.05;
-  const companionCapybara = loadGLBModel('./assets/models/capybara_animated.glb', {
-    targetSize: 1.85,
-    groundToZero: true,
-    rotationY: companionBaseRotY,
-    preferredClip: 'eat',
-    timeScale: 1.0,
-    smoothNormals: true,
-    roughnessOverride: 0.86,
+  const companionCapybara = createCapybaraRig(THREE, {
+    scale: 0.98,
+    mode: 'graze',
+    furTint: 0x9b7044,
+    phase: 1.4,
   });
-  companionCapybara.container.position.set(-2.6, 0.02, -1.45);
-  group.add(companionCapybara.container);
-  animatedModels.push(companionCapybara);
+  companionCapybara.group.position.set(-2.6, 0.02, -1.45);
+  companionCapybara.group.rotation.y = companionBaseRotY;
+  group.add(companionCapybara.group);
 
   // ── Parrot 1: Swooping In & Hovering/Perching Above Hero Capybara's Back ──
   const perchParrot = loadGLBModel('./assets/models/parrot.glb', {
@@ -462,9 +457,10 @@ export function createScene(THREE, { raster2d }) {
 
     const progress = duration > 0 ? THREE.MathUtils.clamp(localTime / duration, 0, 1) : 0;
 
-    // 1. Hero Capybara & Companion Capybara: driven by skeletal clips ('idle' & 'eat')
-    // via animatedModels[i].update(dt) above, with a gentle grazing head/body turn on companion
-    companionCapybara.container.rotation.y =
+    // 1. Hero Capybara & Companion Capybara: articulated furry rigs ('idle' & 'graze')
+    heroCapybara.update(localTime, dt);
+    companionCapybara.update(localTime, dt);
+    companionCapybara.group.rotation.y =
       companionBaseRotY + Math.sin(localTime * 0.4) * 0.06;
 
     // 3. Parrot 1: swoops in gracefully during first 2.4s, then hovers/perches above hero's back

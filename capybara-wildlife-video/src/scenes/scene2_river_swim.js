@@ -1,4 +1,5 @@
 import { loadGLBModel } from '../engine/model_loader.js';
+import { createCapybaraRig } from '../engine/capybara_rig.js';
 
 export function createScene(THREE, { raster2d } = {}) {
   const group = new THREE.Group();
@@ -445,9 +446,13 @@ export function createScene(THREE, { raster2d } = {}) {
   }
   const splashGeo = new THREE.BufferGeometry();
   splashGeo.setAttribute('position', new THREE.BufferAttribute(splashPositions, 3));
+  const splashTex = raster2d?.createGlowTexture
+    ? raster2d.createGlowTexture(THREE, 'rgba(235,252,255,0.9)', 'rgba(200,245,255,0)')
+    : null;
   const splashMat = new THREE.PointsMaterial({
     color: 0xf4ffff,
-    size: 0.14,
+    map: splashTex,
+    size: 0.18,
     transparent: true,
     opacity: 0.85,
     depthWrite: false,
@@ -456,33 +461,28 @@ export function createScene(THREE, { raster2d } = {}) {
   group.add(splashPoints);
 
   // --- Wildlife Models ---
-  // 1. Lead Swimming Capybara (rigged & animated paddling through the emerald water)
-  const leadCapy = loadGLBModel('./assets/models/capybara_animated.glb', {
-    targetSize: 2.1,
-    groundToZero: true,
-    preferredClip: 'walk',
-    smoothNormals: true,
-    rotationY: 0,
-    timeScale: 1.1,
+  // 1. Lead Swimming Capybara (smooth, furry, articulated rig paddling through the emerald water)
+  const leadCapy = createCapybaraRig(THREE, {
+    scale: 1.15,
+    mode: 'swim',
+    furTint: 0x8c6239,
+    phase: 0,
   });
-  const leadCapyBaseY = -0.6;
-  leadCapy.container.position.set(0.0, leadCapyBaseY, -4.0);
-  group.add(leadCapy.container);
-  modelUpdaters.push(leadCapy);
+  const leadCapyBaseY = -0.48;
+  leadCapy.group.position.set(0.0, leadCapyBaseY, -4.0);
+  group.add(leadCapy.group);
 
-  // 2. Companion Swimming Capybara (rigged & animated paddling alongside)
-  const secondCapy = loadGLBModel('./assets/models/capybara_animated.glb', {
-    targetSize: 2.1,
-    groundToZero: true,
-    preferredClip: 'walk',
-    smoothNormals: true,
-    rotationY: 0.08,
-    timeScale: 1.1,
+  // 2. Companion Swimming Capybara (smooth, furry, articulated rig paddling alongside)
+  const secondCapy = createCapybaraRig(THREE, {
+    scale: 0.95,
+    mode: 'swim',
+    furTint: 0x9c7146,
+    phase: 1.6,
   });
-  const secondCapyBaseY = -0.62;
-  secondCapy.container.position.set(-2.2, secondCapyBaseY, -6.2);
-  group.add(secondCapy.container);
-  modelUpdaters.push(secondCapy);
+  const secondCapyBaseY = -0.40;
+  secondCapy.group.position.set(-2.2, secondCapyBaseY, -6.2);
+  secondCapy.group.rotation.y = 0.08;
+  group.add(secondCapy.group);
 
   // 3. River Otter (lively wetland companion)
   const otter = loadGLBModel('./assets/models/otter.glb', {
@@ -617,34 +617,36 @@ export function createScene(THREE, { raster2d } = {}) {
       r.mat.opacity = (1 - p) * 0.34;
     }
 
-    // 1. Lead Capybara: Smooth deep-water forward glide (+Z) with very gentle buoyancy bob (±0.035)
+    // 1. Lead Capybara: Smooth deep-water forward glide (+Z) with articulated paddling
+    leadCapy.update(localTime, dt, 1.1);
     const leadZ = -4.0 + t * 0.88;
     const leadX = Math.sin(t * 0.48) * 0.72;
     const leadVx = Math.cos(t * 0.48) * 0.72 * 0.48;
     const leadWave = getWaveHeight(leadX, leadZ, t);
-    leadCapy.container.position.set(
+    leadCapy.group.position.set(
       leadX,
       leadCapyBaseY + leadWave * 0.4 + Math.sin(t * 1.7) * 0.035,
       leadZ
     );
-    leadCapy.container.rotation.y = Math.atan2(leadVx, 0.88) * 0.75;
-    leadCapy.container.rotation.z = Math.sin(t * 1.4) * 0.025 - leadVx * 0.06;
-    leadCapy.container.rotation.x = Math.cos(t * 1.7) * 0.022;
+    leadCapy.group.rotation.y = Math.atan2(leadVx, 0.88) * 0.75;
+    leadCapy.group.rotation.z = Math.sin(t * 1.4) * 0.025 - leadVx * 0.06;
+    leadCapy.group.rotation.x = Math.cos(t * 1.7) * 0.022;
     updateWakePool(leadCapyWake, leadX, leadZ - 0.15, t, 0.65, 3.3);
 
-    // 2. Companion Capybara: Smooth deep-water glide alongside/behind with gentle buoyancy bob (±0.035)
+    // 2. Companion Capybara: Smooth deep-water glide alongside/behind with articulated paddling
+    secondCapy.update(localTime, dt, 1.1);
     const secZ = -6.2 + t * 0.85;
     const secX = -2.2 + Math.cos(t * 0.44 + 0.7) * 0.65;
     const secVx = -Math.sin(t * 0.44 + 0.7) * 0.65 * 0.44;
     const secWave = getWaveHeight(secX, secZ, t);
-    secondCapy.container.position.set(
+    secondCapy.group.position.set(
       secX,
       secondCapyBaseY + secWave * 0.4 + Math.sin(t * 1.85 + 1.1) * 0.035,
       secZ
     );
-    secondCapy.container.rotation.y = 0.06 + Math.atan2(secVx, 0.85) * 0.75;
-    secondCapy.container.rotation.z = Math.sin(t * 1.5 + 1.0) * 0.022 - secVx * 0.06;
-    secondCapy.container.rotation.x = Math.cos(t * 1.85 + 1.1) * 0.02;
+    secondCapy.group.rotation.y = 0.06 + Math.atan2(secVx, 0.85) * 0.75;
+    secondCapy.group.rotation.z = Math.sin(t * 1.5 + 1.0) * 0.022 - secVx * 0.06;
+    secondCapy.group.rotation.x = Math.cos(t * 1.85 + 1.1) * 0.02;
     updateWakePool(secondCapyWake, secX, secZ - 0.12, t, 0.7, 2.6);
 
     // Update 3D water splash droplets rising & arching around both swimming capybaras
