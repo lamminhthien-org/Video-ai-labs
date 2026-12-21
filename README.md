@@ -66,3 +66,28 @@ node scripts/export-webm.mjs --duration 60 --out output/cuoc-song-bac-cuc.webm
 # Nếu muốn xuất không kèm thuyết minh (chỉ giữ nhạc nền + SFX):
 node scripts/export-webm.mjs --duration 60 --out output/cuoc-song-bac-cuc.webm --no-voiceover
 ```
+
+---
+
+## Dự án mẫu 2: `capybara-wildlife-video` (Capybara in the Wild — Pantanal Wetlands)
+
+Video hoạt họa 60 giây khám phá thế giới hoang dã của loài Capybara tại vùng đất ngập nước Pantanal (Nam Mỹ) qua 5 phân cảnh 3D (`.glb` PBR models: Capybara, Black Caiman, River Otter, Stork, Tropical Parrot, Palm Tree, Turtle) + đồ họa 2D Kinetic Typography + âm thanh vùng đầm lầy + thuyết minh tiếng Anh.
+
+### Xem trực tiếp trên trình duyệt
+
+```bash
+cd capybara-wildlife-video
+python3 -m http.server 8080
+# Mở http://localhost:8080
+```
+
+### Xuất video `.webm` (VP9 + Opus audio + thuyết minh tiếng Anh)
+
+```bash
+cd capybara-wildlife-video
+npm install
+npx playwright install chromium
+
+# Xuất video 60s (1280x720, VP9 + Opus audio + giọng thuyết minh Samantha trên macOS)
+node scripts/export-webm.mjs --duration 60 --out output/capybara-in-the-wild.webm
+```

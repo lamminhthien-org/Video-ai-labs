@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Capybara in the Wild — Three.js + 2D Animation Video</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: #07130e;
+      color: #eef7f0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #stage-wrapper {
+      position: relative;
+      width: min(96vw, 1280px);
+      aspect-ratio: 16 / 9;
+      background: #091a12;
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.78), 0 0 0 1px rgba(132, 232, 168, 0.22);
+    }
+
+    #webgl-canvas, #overlay-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    #overlay-canvas {
+      pointer-events: none;
+    }
+
+    #start-overlay {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 40%, rgba(18, 52, 34, 0.8), rgba(6, 16, 11, 0.95));
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      z-index: 20;
+      transition: opacity 0.6s ease;
+    }
+
+    #start-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .hero-badge {
+      font-size: 12px;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      color: #ffd97d;
+      border: 1px solid rgba(255, 217, 125, 0.4);
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: rgba(255, 217, 125, 0.1);
+    }
+
+    .hero-title {
+      font-size: clamp(28px, 4.5vw, 54px);
+      font-weight: 800;
+      letter-spacing: 1px;
+      background: linear-gradient(120deg, #ffffff 0%, #ffe699 48%, #7ae582 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      text-align: center;
+    }
+
+    .hero-sub {
+      font-size: clamp(13px, 1.5vw, 17px);
+      color: #c5dec9;
+      max-width: 580px;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    #btn-start {
+      margin-top: 8px;
+      padding: 14px 36px;
+      font-size: 16px;
+      font-weight: 700;
+      color: #071b10;
+      background: linear-gradient(135deg, #ffd97d, #7ae582);
+      border: none;
+      border-radius: 999px;
+      cursor: pointer;
+      box-shadow: 0 8px 30px rgba(122, 229, 130, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    #btn-start:hover {
+      transform: translateY(-2px) scale(1.03);
+      box-shadow: 0 12px 38px rgba(255, 217, 125, 0.5);
+    }
+
+    #controls {
+      width: min(96vw, 1280px);
+      margin-top: 12px;
+      padding: 10px 16px;
+      background: rgba(11, 28, 19, 0.88);
+      border: 1px solid rgba(122, 229, 130, 0.18);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      backdrop-filter: blur(10px);
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .ctrl-btn {
+      background: rgba(255, 255, 255, 0.08);
+      color: #eef7f0;
+      border: 1px solid rgba(122, 229, 130, 0.22);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .ctrl-btn:hover {
+      background: rgba(255, 217, 125, 0.18);
+      border-color: rgba(255, 217, 125, 0.55);
+    }
+
+    .ctrl-btn.recording {
+      background: rgba(255, 77, 109, 0.35);
+      border-color: #ff4d6d;
+      color: #ffd6de;
+    }
+
+    #timeline-slider {
+      flex: 1;
+      min-width: 140px;
+      accent-color: #ffd97d;
+      cursor: pointer;
+    }
+
+    #time-display {
+      font-variant-numeric: tabular-nums;
+      font-size: 13px;
+      color: #a9d1b4;
+      min-width: 88px;
+      text-align: right;
+    }
+
+    .scene-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .scene-pill {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(122, 229, 130, 0.16);
+      color: #b4d4bc;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .scene-pill:hover {
+      background: rgba(255, 217, 125, 0.15);
+      color: #fff;
+    }
+
+    .scene-pill.active {
+      background: linear-gradient(135deg, rgba(255, 217, 125, 0.3), rgba(122, 229, 130, 0.25));
+      border-color: #ffd97d;
+      color: #fff;
+      font-weight: 600;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="stage-wrapper">
+    <canvas id="webgl-canvas"></canvas>
+    <canvas id="overlay-canvas"></canvas>
+
+    <div id="start-overlay">
+      <div class="hero-badge">THREE.JS 3D + 2D RASTER WILDLIFE FILM</div>
+      <h1 class="hero-title">CAPYBARA IN THE WILD</h1>
+      <p class="hero-sub">
+        A 60-second journey through the Pantanal wetlands — following the world's largest,
+        gentlest rodent from misty sunrise rivers to firefly-lit twilight.
+      </p>
+      <button id="btn-start">▶ Play Film</button>
+    </div>
+  </div>
+
+  <div id="controls">
+    <div class="controls-row">
+      <button id="btn-play" class="ctrl-btn">⏸ Pause</button>
+      <button id="btn-restart" class="ctrl-btn">↺ Restart</button>
+      <button id="btn-mute" class="ctrl-btn">🔊 Audio</button>
+      <input id="timeline-slider" type="range" min="0" max="60" step="0.05" value="0" />
+      <span id="time-display">00:00 / 01:00</span>
+      <button id="btn-record" class="ctrl-btn">⏺ Export WebM</button>
+    </div>
+    <div class="scene-pills" id="scene-pills"></div>
+  </div>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
