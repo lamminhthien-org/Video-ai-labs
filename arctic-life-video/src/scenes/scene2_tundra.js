@@ -1,8 +1,10 @@
 /**
  * Scene 2: Arctic Tundra — Arctic Fox & Snowy Owl
  * Stylized 3D winter tundra with rolling snow hills, frosty rocks, snow-dusted shrubs,
- * an animated trotting Arctic Fox, a soaring/flapping Snowy Owl, and wind-blown snow.
+ * a rigged 3D Arctic Fox (GLB), a gliding 3D Snowy Owl (GLB), and wind-blown snow.
  */
+
+import { loadGLBModel } from '../engine/model_loader.js';
 
 export function createScene(THREE, { raster2d } = {}) {
   const group = new THREE.Group();
@@ -252,303 +254,28 @@ export function createScene(THREE, { raster2d } = {}) {
   }
 
   // =========================================================================
-  // 4. PROCEDURAL 3D ARCTIC FOX (Vulpes lagopus)
+  // 4. 3D ARCTIC FOX (Vulpes lagopus) — GLB Model with Embedded Walk Rig
   // =========================================================================
-  function createArcticFox() {
-    const fox = new THREE.Group();
-    // Subtle warm cream tint + darker cool-shadow underfur for crisp contrast against snow
-    const furMat = new THREE.MeshStandardMaterial({
-      color: 0xfff7ea,
-      roughness: 0.76,
-      metalness: 0.02,
-    });
-    const softFurMat = new THREE.MeshStandardMaterial({
-      color: 0xd6dee8,
-      roughness: 0.84,
-    });
-    const darkMat = new THREE.MeshStandardMaterial({
-      color: 0x10141c,
-      roughness: 0.14,
-      metalness: 0.18,
-    });
-    const catchlightMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-    });
-    const innerEarMat = new THREE.MeshStandardMaterial({
-      color: 0xe6a6b0,
-      roughness: 0.85,
-    });
-    const earTipMat = new THREE.MeshStandardMaterial({
-      color: 0x4b5563,
-      roughness: 0.82,
-    });
-
-    // Body pivot so we can animate breathing/bounding pitch
-    const bodyGroup = new THREE.Group();
-    bodyGroup.position.y = 0.62;
-    fox.add(bodyGroup);
-
-    // Torso (sleek elongated body, oriented along +Z)
-    const torso = new THREE.Mesh(new THREE.SphereGeometry(0.32, 18, 14), furMat);
-    torso.scale.set(0.9, 0.88, 1.85);
-    bodyGroup.add(torso);
-
-    // Subtle shaded underbelly for silhouette separation against snow
-    const underbelly = new THREE.Mesh(new THREE.SphereGeometry(0.27, 14, 10), softFurMat);
-    underbelly.scale.set(0.84, 0.55, 1.55);
-    underbelly.position.set(0, -0.11, 0);
-    bodyGroup.add(underbelly);
-
-    // Fluffy chest ruff
-    const chest = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), furMat);
-    chest.scale.set(0.98, 1.02, 1.08);
-    chest.position.set(0, -0.01, 0.42);
-    bodyGroup.add(chest);
-
-    // Neck & Head group
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.25, 0.56);
-    bodyGroup.add(headGroup);
-
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 0.28, 12), furMat);
-    neck.rotation.x = 0.35;
-    neck.position.set(0, -0.08, -0.05);
-    headGroup.add(neck);
-
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.22, 16, 14), furMat);
-    cranium.scale.set(1.06, 0.94, 1.12);
-    cranium.position.set(0, 0.06, 0.06);
-    headGroup.add(cranium);
-
-    // Fluffy cheek ruffs
-    [-1, 1].forEach((side) => {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.125, 12, 10), furMat);
-      cheek.scale.set(1.05, 0.82, 0.95);
-      cheek.position.set(side * 0.145, 0.0, 0.11);
-      headGroup.add(cheek);
-    });
-
-    // Fluffy tapered snout
-    const snoutBase = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), furMat);
-    snoutBase.scale.set(1.0, 0.88, 1.25);
-    snoutBase.position.set(0, 0.015, 0.21);
-    headGroup.add(snoutBase);
-
-    const snout = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.32, 12), furMat);
-    snout.rotation.x = Math.PI / 2;
-    snout.position.set(0, 0.01, 0.3);
-    headGroup.add(snout);
-
-    // Prominent glossy black nose tip
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.044, 12, 10), darkMat);
-    nose.scale.set(1.15, 0.9, 1.0);
-    nose.position.set(0, 0.02, 0.46);
-    headGroup.add(nose);
-
-    // Bright glossy dark eyes with crisp white specular catchlights
-    const eyeGeo = new THREE.SphereGeometry(0.04, 12, 10);
-    const catchGeo = new THREE.SphereGeometry(0.013, 8, 8);
-    [-1, 1].forEach((side) => {
-      const eye = new THREE.Mesh(eyeGeo, darkMat);
-      eye.position.set(side * 0.115, 0.095, 0.225);
-      headGroup.add(eye);
-
-      const catchlight = new THREE.Mesh(catchGeo, catchlightMat);
-      catchlight.position.set(side * 0.124, 0.11, 0.258);
-      headGroup.add(catchlight);
-    });
-
-    // Pointed ears with pink inner accents & dark rim tips
-    const earGeo = new THREE.ConeGeometry(0.088, 0.24, 8);
-    const innerGeo = new THREE.ConeGeometry(0.055, 0.16, 8);
-    const tipGeo = new THREE.ConeGeometry(0.036, 0.08, 8);
-    [-1, 1].forEach((side) => {
-      const ear = new THREE.Group();
-      const outer = new THREE.Mesh(earGeo, furMat);
-      const inner = new THREE.Mesh(innerGeo, innerEarMat);
-      inner.position.set(0, -0.015, 0.032);
-      const tip = new THREE.Mesh(tipGeo, earTipMat);
-      tip.position.set(0, 0.095, 0);
-      ear.add(outer, inner, tip);
-      ear.position.set(side * 0.125, 0.245, 0.04);
-      ear.rotation.z = -side * 0.22;
-      ear.rotation.x = 0.12;
-      headGroup.add(ear);
-    });
-
-    // Extra-bushy tail (pivoted at rump)
-    const tailPivot = new THREE.Group();
-    tailPivot.position.set(0, 0.06, -0.56);
-    bodyGroup.add(tailPivot);
-
-    const tailBase = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), furMat);
-    tailBase.scale.set(1.0, 1.0, 2.25);
-    tailBase.position.set(0, 0.03, -0.36);
-    tailPivot.add(tailBase);
-
-    const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.38, 12), softFurMat);
-    tailTip.rotation.x = -Math.PI / 2;
-    tailTip.position.set(0, 0.03, -0.88);
-    tailPivot.add(tailTip);
-
-    // 4 animated legs
-    function makeLeg(x, z) {
-      const hip = new THREE.Group();
-      hip.position.set(x, -0.1, z);
-
-      const upper = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.068, 0.054, 0.32, 8),
-        furMat
-      );
-      upper.position.y = -0.16;
-      hip.add(upper);
-
-      const lower = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.04, 0.28, 8),
-        softFurMat
-      );
-      lower.position.y = -0.41;
-      hip.add(lower);
-
-      const paw = new THREE.Mesh(new THREE.SphereGeometry(0.048, 8, 8), darkMat);
-      paw.scale.set(1.0, 0.65, 1.35);
-      paw.position.set(0, -0.54, 0.03);
-      hip.add(paw);
-
-      bodyGroup.add(hip);
-      return hip;
-    }
-
-    const legs = {
-      fl: makeLeg(0.16, 0.38),
-      fr: makeLeg(-0.16, 0.38),
-      bl: makeLeg(0.16, -0.38),
-      br: makeLeg(-0.16, -0.38),
-    };
-
-    fox.scale.setScalar(1.38);
-    return { root: fox, bodyGroup, headGroup, tailPivot, legs };
-  }
-
-  const fox = createArcticFox();
-  group.add(fox.root);
+  const foxModel = loadGLBModel('./assets/models/arctic_fox.glb', {
+    targetSize: 2.4,
+    groundToZero: true,
+    tintColor: 0xf4f8fc,
+    roughnessOverride: 0.78,
+    preferredClip: 'Walk',
+    timeScale: 1.0,
+  });
+  group.add(foxModel.container);
 
   // =========================================================================
-  // 5. PROCEDURAL 3D SNOWY OWL (Bubo scandiacus)
+  // 5. 3D SNOWY OWL (Bubo scandiacus) — GLB Model
   // =========================================================================
-  function createSnowyOwl() {
-    const owl = new THREE.Group();
-    const whiteFeatherMat = new THREE.MeshStandardMaterial({
-      color: 0xfffcf6,
-      roughness: 0.72,
-      metalness: 0.02,
-    });
-    const fleckMat = new THREE.MeshStandardMaterial({
-      color: 0x2c3440,
-      roughness: 0.78,
-    });
-    const eyeYellowMat = new THREE.MeshStandardMaterial({
-      color: 0xffd000,
-      emissive: 0x8a6400,
-      emissiveIntensity: 0.55,
-      roughness: 0.16,
-    });
-    const darkMat = new THREE.MeshStandardMaterial({
-      color: 0x10141c,
-      roughness: 0.22,
-    });
-    const catchlightMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-    });
-
-    // Plump aerodynamic body (facing +Z)
-    const body = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), whiteFeatherMat);
-    body.scale.set(0.94, 0.84, 1.55);
-    owl.add(body);
-
-    // Rounded head
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.3, 16, 12), whiteFeatherMat);
-    head.scale.set(1.08, 0.96, 1.02);
-    head.position.set(0, 0.14, 0.48);
-    owl.add(head);
-
-    // Clear bright yellow eyes + pupils + catchlights
-    [-1, 1].forEach((side) => {
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.082, 12, 10), eyeYellowMat);
-      iris.position.set(side * 0.12, 0.17, 0.72);
-      owl.add(iris);
-
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), darkMat);
-      pupil.position.set(side * 0.125, 0.17, 0.785);
-      owl.add(pupil);
-
-      const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), catchlightMat);
-      catchlight.position.set(side * 0.136, 0.188, 0.818);
-      owl.add(catchlight);
-    });
-
-    // Prominent curved dark beak
-    const beak = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.19, 6), darkMat);
-    beak.rotation.x = Math.PI * 0.62;
-    beak.position.set(0, 0.08, 0.79);
-    owl.add(beak);
-
-    // Tail fan with dark bar accent
-    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.05, 0.54), whiteFeatherMat);
-    tail.position.set(0, -0.02, -0.66);
-    owl.add(tail);
-
-    const tailBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.056, 0.08), fleckMat);
-    tailBar.position.set(0, -0.018, -0.82);
-    owl.add(tailBar);
-
-    // Articulated wings (inner + outer segments)
-    function makeWing(side) {
-      const shoulder = new THREE.Group();
-      shoulder.position.set(side * 0.28, 0.06, 0.08);
-
-      const innerWing = new THREE.Mesh(
-        new THREE.BoxGeometry(0.88, 0.07, 0.54),
-        whiteFeatherMat
-      );
-      innerWing.position.set(side * 0.44, 0, -0.04);
-      shoulder.add(innerWing);
-
-      // Crisp dark feather flecks on inner wing for contrast against sky
-      const fleck1 = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.078, 0.085), fleckMat);
-      fleck1.position.set(side * 0.48, 0.005, -0.18);
-      shoulder.add(fleck1);
-
-      const elbow = new THREE.Group();
-      elbow.position.set(side * 0.86, 0, -0.02);
-      shoulder.add(elbow);
-
-      const outerWing = new THREE.Mesh(
-        new THREE.BoxGeometry(0.86, 0.05, 0.4),
-        whiteFeatherMat
-      );
-      outerWing.position.set(side * 0.4, 0, -0.06);
-      outerWing.rotation.y = -side * 0.14;
-      elbow.add(outerWing);
-
-      const tipFleck = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.058, 0.095), fleckMat);
-      tipFleck.position.set(side * 0.64, 0.005, -0.12);
-      tipFleck.rotation.y = -side * 0.14;
-      elbow.add(tipFleck);
-
-      owl.add(shoulder);
-      return { shoulder, elbow };
-    }
-
-    const leftWing = makeWing(1);
-    const rightWing = makeWing(-1);
-
-    owl.scale.setScalar(1.28);
-    return { root: owl, leftWing, rightWing };
-  }
-
-  const owl = createSnowyOwl();
-  group.add(owl.root);
+  const owlModel = loadGLBModel('./assets/models/snowy_owl.glb', {
+    targetSize: 1.8,
+    groundToZero: false,
+    tintColor: 0xf6f9fc,
+    roughnessOverride: 0.72,
+  });
+  group.add(owlModel.container);
 
   // =========================================================================
   // 6. DENSE WIND-BLOWN 3D SNOW PARTICLES
@@ -623,50 +350,26 @@ export function createScene(THREE, { raster2d } = {}) {
     const progress = THREE.MathUtils.clamp(localTime / safeDuration, 0, 1);
     const dt = Math.min(delta || 0.016, 0.1);
 
-    // --- Animate Arctic Fox trotting/bounding along the snow trail ---
+    // --- Animate Arctic Fox walking along the snow trail (GLB rigged Walk clip) ---
     getFoxPosition(localTime, foxPos);
     getFoxPosition(localTime + 0.12, foxNextPos);
 
-    const gaitPhase = localTime * 9.5;
-    const boundLift = Math.max(0, Math.sin(gaitPhase)) * 0.14;
+    foxModel.container.position.copy(foxPos);
+    foxModel.container.lookAt(foxNextPos.x, foxNextPos.y, foxNextPos.z);
+    foxModel.update(dt);
 
-    fox.root.position.set(foxPos.x, foxPos.y + boundLift, foxPos.z);
-    fox.root.lookAt(foxNextPos.x, foxNextPos.y + boundLift, foxNextPos.z);
-
-    // Subtle body pitch and head bob
-    fox.bodyGroup.rotation.x = Math.cos(gaitPhase) * 0.07;
-    fox.headGroup.rotation.x = -Math.cos(gaitPhase) * 0.06;
-    fox.tailPivot.rotation.x = 0.12 + Math.sin(gaitPhase - 0.8) * 0.14;
-    fox.tailPivot.rotation.y = Math.sin(localTime * 3.8) * 0.18;
-
-    // Diagonal trot / bound leg cycle
-    const frontSwing = Math.sin(gaitPhase) * 0.62;
-    const backSwing = Math.sin(gaitPhase + Math.PI * 0.85) * 0.62;
-    fox.legs.fl.rotation.x = frontSwing;
-    fox.legs.fr.rotation.x = Math.sin(gaitPhase + 0.55) * 0.62;
-    fox.legs.bl.rotation.x = backSwing;
-    fox.legs.br.rotation.x = Math.sin(gaitPhase + Math.PI * 0.85 + 0.55) * 0.62;
-
-    // --- Animate Snowy Owl swooping & flapping visibly through upper-middle frame ---
+    // --- Animate Snowy Owl gliding & swooping smoothly across the tundra sky ---
     getOwlPosition(localTime, safeDuration, owlPos);
     getOwlPosition(localTime + 0.12, safeDuration, owlNextPos);
 
-    owl.root.position.copy(owlPos);
-    owl.root.lookAt(owlNextPos);
+    const owlBob = Math.sin(localTime * 2.8) * 0.14;
+    owlModel.container.position.set(owlPos.x, owlPos.y - 0.75 + owlBob, owlPos.z);
+    owlModel.container.lookAt(owlNextPos.x, owlNextPos.y - 0.75 + owlBob, owlNextPos.z);
 
-    // Gentle banking into the swoop
-    owl.root.rotation.z += -0.18 * Math.cos(progress * Math.PI);
-
-    // Continuous expressive flapping with brief gliding pauses
-    const glideEnvelope = THREE.MathUtils.clamp(Math.sin(localTime * 0.9) * 1.1 + 0.65, 0.25, 1);
-    const flapCycle = Math.sin(localTime * 7.8);
-    const shoulderAngle = flapCycle * 0.64 * glideEnvelope + (1 - glideEnvelope) * 0.08;
-    const elbowAngle = Math.sin(localTime * 7.8 - 0.65) * 0.46 * glideEnvelope;
-
-    owl.leftWing.shoulder.rotation.z = shoulderAngle;
-    owl.leftWing.elbow.rotation.z = elbowAngle;
-    owl.rightWing.shoulder.rotation.z = -shoulderAngle;
-    owl.rightWing.elbow.rotation.z = -elbowAngle;
+    // Gentle banking & pitch glide into the swoop
+    owlModel.container.rotation.z += -0.18 * Math.cos(progress * Math.PI) + Math.sin(localTime * 2.2) * 0.06;
+    owlModel.container.rotation.x += Math.cos(localTime * 2.8) * 0.05;
+    owlModel.update(dt);
 
     // --- Animate dense wind-blown snow particles centered around the hero fox ---
     const posArray = snowGeo.attributes.position.array;

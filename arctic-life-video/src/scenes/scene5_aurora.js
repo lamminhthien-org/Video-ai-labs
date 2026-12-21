@@ -1,9 +1,11 @@
 /**
  * Scene 5: Vũ Điệu Cực Quang (Aurora Borealis Finale)
  * Deep starry night sky, custom-shader Aurora Borealis curtains,
- * moonlit snow ridge with emerald-cyan bounce light, Polar Bear mother + cub,
- * Arctic Fox gazing upward, gentle snowfall, and sweeping crane-up camera.
+ * moonlit snow ridge with emerald-cyan bounce light, Reindeer & Arctic Fox
+ * gazing upward, gentle snowfall, and sweeping crane-up camera.
  */
+
+import { loadGLBModel } from '../engine/model_loader.js';
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -381,210 +383,6 @@ function createTerrain(THREE) {
   return { terrainGroup, snowMat, lakeMat };
 }
 
-function createSittingPolarBear(THREE, scale = 1.0) {
-  const bear = new THREE.Group();
-  bear.scale.setScalar(scale);
-
-  const furMat = new THREE.MeshStandardMaterial({
-    color: 0xf8f6f0,
-    roughness: 0.72,
-    metalness: 0.02,
-    emissive: new THREE.Color(0x141d29),
-    emissiveIntensity: 0.16,
-  });
-  const innerEarMat = new THREE.MeshStandardMaterial({
-    color: 0xc9d2de,
-    roughness: 0.85,
-  });
-  const glossyDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x0b0e14,
-    roughness: 0.12,
-    metalness: 0.25,
-  });
-  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
-  // Lower haunches (sitting base)
-  const haunches = new THREE.Mesh(new THREE.SphereGeometry(0.72, 18, 16), furMat);
-  haunches.scale.set(1.05, 0.85, 1.15);
-  haunches.position.set(0, 0.58, 0.22);
-  bear.add(haunches);
-
-  // Upper torso leaning slightly up
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.62, 18, 16), furMat);
-  torso.scale.set(0.95, 1.18, 0.92);
-  torso.position.set(0, 1.25, -0.04);
-  torso.rotation.x = -0.18;
-  bear.add(torso);
-
-  // Front legs planted forward on the snow
-  const frontLegGeo = new THREE.CylinderGeometry(0.17, 0.19, 1.08, 12);
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(frontLegGeo, furMat);
-    leg.position.set(side * 0.34, 0.56, -0.44);
-    leg.rotation.x = 0.14;
-    bear.add(leg);
-
-    const paw = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), furMat);
-    paw.scale.set(1.0, 0.52, 1.35);
-    paw.position.set(side * 0.34, 0.08, -0.56);
-    bear.add(paw);
-
-    // Tucked hind paws
-    const hindPaw = new THREE.Mesh(new THREE.SphereGeometry(0.22, 12, 10), furMat);
-    hindPaw.scale.set(1.0, 0.5, 1.4);
-    hindPaw.position.set(side * 0.52, 0.1, 0.18);
-    bear.add(hindPaw);
-  }
-
-  // Tail
-  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), furMat);
-  tail.position.set(0, 0.32, 0.96);
-  bear.add(tail);
-
-  // Head group (tilted upward gazing at the aurora)
-  const headGroup = new THREE.Group();
-  headGroup.position.set(0, 1.88, -0.26);
-  headGroup.rotation.x = 0.32; // looking up at the sky while keeping face clearly readable
-  bear.add(headGroup);
-
-  const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 14), furMat);
-  cranium.scale.set(0.96, 0.92, 1.12);
-  headGroup.add(cranium);
-
-  const snout = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.22, 0.38, 12), furMat);
-  snout.rotation.x = Math.PI / 2;
-  snout.position.set(0, -0.05, -0.42);
-  headGroup.add(snout);
-
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 10), glossyDarkMat);
-  nose.scale.set(1.1, 0.85, 0.9);
-  nose.position.set(0, -0.01, -0.61);
-  headGroup.add(nose);
-
-  for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 10), furMat);
-    ear.position.set(side * 0.26, 0.27, 0.06);
-    headGroup.add(ear);
-
-    const innerEar = new THREE.Mesh(new THREE.SphereGeometry(0.068, 10, 8), innerEarMat);
-    innerEar.position.set(side * 0.26, 0.265, -0.01);
-    headGroup.add(innerEar);
-
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.052, 10, 10), glossyDarkMat);
-    eye.position.set(side * 0.165, 0.085, -0.33);
-    headGroup.add(eye);
-
-    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.017, 6, 6), catchlightMat);
-    catchlight.position.set(side * 0.165 + 0.015, 0.105, -0.376);
-    headGroup.add(catchlight);
-  }
-
-  return { bear, headGroup };
-}
-
-function createSittingArcticFox(THREE) {
-  const fox = new THREE.Group();
-
-  const furMat = new THREE.MeshStandardMaterial({
-    color: 0xfbfbff,
-    roughness: 0.7,
-    metalness: 0.02,
-    emissive: new THREE.Color(0x141e2c),
-    emissiveIntensity: 0.18,
-  });
-  const innerEarMat = new THREE.MeshStandardMaterial({
-    color: 0xc5d0e0,
-    roughness: 0.85,
-  });
-  const glossyDarkMat = new THREE.MeshStandardMaterial({
-    color: 0x090c12,
-    roughness: 0.1,
-    metalness: 0.25,
-  });
-  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-
-  // Sitting body
-  const body = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 12), furMat);
-  body.scale.set(0.85, 1.18, 0.95);
-  body.position.set(0, 0.38, 0.04);
-  body.rotation.x = -0.2;
-  fox.add(body);
-
-  // Chest fluff
-  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.24, 12, 12), furMat);
-  chest.position.set(0, 0.56, -0.14);
-  fox.add(chest);
-
-  // Front legs
-  const legGeo = new THREE.CylinderGeometry(0.055, 0.06, 0.56, 10);
-  for (const side of [-1, 1]) {
-    const leg = new THREE.Mesh(legGeo, furMat);
-    leg.position.set(side * 0.12, 0.28, -0.18);
-    leg.rotation.x = 0.08;
-    fox.add(leg);
-  }
-
-  // Big fluffy curled tail
-  const tailGroup = new THREE.Group();
-  tailGroup.position.set(0, 0.14, 0.26);
-  fox.add(tailGroup);
-
-  const tailSeg1 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 10), furMat);
-  tailSeg1.scale.set(1.4, 0.72, 0.82);
-  tailSeg1.position.set(0.22, 0.02, 0.04);
-  tailSeg1.rotation.y = 0.35;
-  tailGroup.add(tailSeg1);
-
-  const tailSeg2 = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), furMat);
-  tailSeg2.scale.set(1.3, 0.7, 0.75);
-  tailSeg2.position.set(0.42, 0.03, -0.14);
-  tailSeg2.rotation.y = 1.1;
-  tailGroup.add(tailSeg2);
-
-  // Head looking up at the aurora
-  const headGroup = new THREE.Group();
-  headGroup.position.set(0, 0.84, -0.16);
-  headGroup.rotation.x = 0.34;
-  fox.add(headGroup);
-
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.21, 14, 12), furMat);
-  head.scale.set(0.95, 0.88, 1.08);
-  headGroup.add(head);
-
-  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.28, 10), furMat);
-  snout.rotation.x = -Math.PI / 2;
-  snout.position.set(0, -0.04, -0.25);
-  headGroup.add(snout);
-
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 10), glossyDarkMat);
-  nose.position.set(0, -0.03, -0.39);
-  headGroup.add(nose);
-
-  const earGeo = new THREE.ConeGeometry(0.085, 0.24, 8);
-  const innerEarGeo = new THREE.ConeGeometry(0.048, 0.16, 8);
-  for (const side of [-1, 1]) {
-    const ear = new THREE.Mesh(earGeo, furMat);
-    ear.position.set(side * 0.12, 0.21, 0.02);
-    ear.rotation.z = -side * 0.18;
-    headGroup.add(ear);
-
-    const innerEar = new THREE.Mesh(innerEarGeo, innerEarMat);
-    innerEar.position.set(side * 0.12, 0.205, -0.018);
-    innerEar.rotation.z = -side * 0.18;
-    headGroup.add(innerEar);
-
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 10), glossyDarkMat);
-    eye.position.set(side * 0.095, 0.045, -0.175);
-    headGroup.add(eye);
-
-    const catchlight = new THREE.Mesh(new THREE.SphereGeometry(0.011, 6, 6), catchlightMat);
-    catchlight.position.set(side * 0.095 + 0.009, 0.058, -0.203);
-    headGroup.add(catchlight);
-  }
-
-  return { fox, headGroup, tailGroup };
-}
-
 function createSnowfall(THREE, raster2d) {
   const count = 880;
   const positions = new Float32Array(count * 3);
@@ -661,27 +459,55 @@ export function createScene(THREE, { raster2d } = {}) {
   const { terrainGroup, snowMat, lakeMat } = createTerrain(THREE);
   group.add(terrainGroup);
 
-  // --- Animals Sitting Peacefully on the Snow Ridge (3/4 front-side hero angle) ---
-  const motherBear = createSittingPolarBear(THREE, 1.12);
-  const motherX = -1.65;
-  const motherZ = 3.2;
-  motherBear.bear.position.set(motherX, getRidgeHeight(motherX, motherZ) - 0.08, motherZ);
-  motherBear.bear.rotation.y = Math.PI + 0.56;
-  group.add(motherBear.bear);
+  // --- 3D GLB Animals on the Snow Ridge (3/4 hero angles under the Aurora) ---
+  const heroReindeer = loadGLBModel('./assets/models/reindeer.glb', {
+    targetSize: 2.8,
+    groundToZero: true,
+    emissiveColor: 0x0d423e,
+    emissiveIntensity: 0.24,
+    roughnessOverride: 0.65,
+  });
+  const heroX = -1.75;
+  const heroZ = 3.1;
+  const heroBaseRotY = 0.62;
+  heroReindeer.container.position.set(heroX, getRidgeHeight(heroX, heroZ) - 0.06, heroZ);
+  heroReindeer.container.rotation.y = heroBaseRotY;
+  group.add(heroReindeer.container);
 
-  const cubBear = createSittingPolarBear(THREE, 0.58);
-  const cubX = -0.25;
-  const cubZ = 3.65;
-  cubBear.bear.position.set(cubX, getRidgeHeight(cubX, cubZ) - 0.06, cubZ);
-  cubBear.bear.rotation.y = Math.PI + 0.24;
-  group.add(cubBear.bear);
+  const companionReindeer = loadGLBModel('./assets/models/reindeer.glb', {
+    targetSize: 2.3,
+    groundToZero: true,
+    emissiveColor: 0x0a3440,
+    emissiveIntensity: 0.22,
+    roughnessOverride: 0.68,
+  });
+  const compX = -0.15;
+  const compZ = 3.75;
+  const compBaseRotY = 0.34;
+  companionReindeer.container.position.set(compX, getRidgeHeight(compX, compZ) - 0.05, compZ);
+  companionReindeer.container.rotation.y = compBaseRotY;
+  group.add(companionReindeer.container);
 
-  const arcticFox = createSittingArcticFox(THREE);
-  const foxX = 1.95;
+  const arcticFox = loadGLBModel('./assets/models/arctic_fox.glb', {
+    targetSize: 1.35,
+    groundToZero: true,
+    tintColor: 0xeaf4ff,
+    emissiveColor: 0x103c48,
+    emissiveIntensity: 0.24,
+    preferredClip: 'Survey',
+    timeScale: 0.75,
+  });
+  const foxX = 2.05;
   const foxZ = 4.15;
-  arcticFox.fox.position.set(foxX, getRidgeHeight(foxX, foxZ) - 0.05, foxZ);
-  arcticFox.fox.rotation.y = Math.PI - 0.58;
-  group.add(arcticFox.fox);
+  const foxBaseRotY = -0.58;
+  arcticFox.container.position.set(foxX, getRidgeHeight(foxX, foxZ) - 0.04, foxZ);
+  arcticFox.container.rotation.y = foxBaseRotY;
+  group.add(arcticFox.container);
+
+  // Subtle aurora-tinted rim light dedicated to crisply outlining the ridge animals
+  const animalRimLight = new THREE.PointLight(0x4effd6, 1.4, 18, 1.5);
+  animalRimLight.position.set(0.2, 4.8, 0.8);
+  group.add(animalRimLight);
 
   // --- Gentle Falling Snow ---
   const snow = createSnowfall(THREE, raster2d);
@@ -710,16 +536,29 @@ export function createScene(THREE, { raster2d } = {}) {
     snowMat.emissiveIntensity = 0.3 + pulseA * 0.12;
     lakeMat.emissiveIntensity = 0.38 + pulseB * 0.18;
 
-    // Gentle life-like animal breathing & sky-gazing motion
-    motherBear.headGroup.rotation.x = 0.32 + Math.sin(localTime * 0.65) * 0.05;
-    motherBear.headGroup.rotation.y = Math.sin(localTime * 0.35) * 0.1;
+    // Advance GLB model animations
+    heroReindeer.update(dt);
+    companionReindeer.update(dt);
+    arcticFox.update(dt);
 
-    cubBear.headGroup.rotation.x = 0.36 + Math.sin(localTime * 0.9 + 1.0) * 0.07;
-    cubBear.headGroup.rotation.y = Math.sin(localTime * 0.5 + 0.6) * 0.14;
+    // Subtle aurora rim pulse on the ridge animals
+    animalRimLight.intensity = 1.15 + pulseA * 0.55;
 
-    arcticFox.headGroup.rotation.x = 0.34 + Math.sin(localTime * 1.1 + 2.0) * 0.06;
-    arcticFox.headGroup.rotation.y = Math.sin(localTime * 0.45 + 1.5) * 0.12;
-    arcticFox.tailGroup.rotation.y = Math.sin(localTime * 1.2) * 0.08;
+    // Gentle life-like breathing & sky-gazing motion
+    const heroBreath = 1 + Math.sin(localTime * 1.35) * 0.014;
+    heroReindeer.container.scale.set(1, heroBreath, 1);
+    heroReindeer.container.rotation.x = -0.05 + Math.sin(localTime * 0.65) * 0.025;
+    heroReindeer.container.rotation.y = heroBaseRotY + Math.sin(localTime * 0.35) * 0.05;
+
+    const compBreath = 1 + Math.sin(localTime * 1.55 + 1.1) * 0.015;
+    companionReindeer.container.scale.set(1, compBreath, 1);
+    companionReindeer.container.rotation.x = -0.06 + Math.sin(localTime * 0.8 + 0.9) * 0.03;
+    companionReindeer.container.rotation.y = compBaseRotY + Math.sin(localTime * 0.42 + 0.7) * 0.06;
+
+    const foxBreath = 1 + Math.sin(localTime * 1.9 + 2.0) * 0.016;
+    arcticFox.container.scale.set(1, foxBreath, 1);
+    arcticFox.container.rotation.x = -0.04 + Math.sin(localTime * 0.95 + 1.6) * 0.025;
+    arcticFox.container.rotation.y = foxBaseRotY + Math.sin(localTime * 0.48 + 1.3) * 0.07;
 
     // Update falling snow particles
     const posArr = snow.positions;

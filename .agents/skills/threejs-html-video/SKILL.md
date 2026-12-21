@@ -13,7 +13,7 @@ description: >-
 Use this skill to create self-contained, cinematic, multi-scene animated videos rendered directly in HTML for **any subject domain** — **history, literature, travel, world documentaries, news explainers, science, education, or nature/wildlife**.
 
 Every video combines:
-- **Three.js 3D Scenes**: Procedural environments, architecture, landmarks, characters/creatures, maps, data sculptures, and custom GLSL shaders.
+- **Three.js 3D Scenes & Real 3D Models (GLB/GLTF)**: Use **real 3D models (`.glb`/`.gltf`, e.g., Blender-exported or CC0/CC-BY assets)** via `GLTFLoader` for complex organic subjects (animals, humans, characters, vehicles, detailed landmarks) instead of crude procedural geometry; reserve procedural Three.js code for environments, terrain, water, skyboxes, particles, and custom GLSL shaders.
 - **2D Canvas Raster Graphics & Kinetic Typography**: Procedural textures, animated title reveals, dynamic lower-thirds, callout/fact cards, kinetic word-highlighted subtitles, and topic-matched atmospheric particles.
 - **Layered Audio (Ambience + SFX + Voiceover Narration)**: Procedural Web Audio soundscapes, scene-specific illustrative SFX, and optional **TTS/voiceover narration** mixed with automatic background ducking.
 - **Audio-Muxed WebM Export**: Browser `MediaRecorder` (`video+audio`) and headless CLI export (`Playwright` + `FFmpeg` -> `VP9 + Opus`).
@@ -24,12 +24,15 @@ Organize every video project into a clean, reusable ES-module structure:
 
 ```text
 <video-project>/
-├── index.html                 # 16:9 stage, WebGL + 2D overlay canvases, playback & WebM export UI
+├── index.html                 # 16:9 stage, WebGL + 2D overlay canvases, importmap (three + three/addons/), playback & WebM export UI
+├── assets/
+│   └── models/                # Local .glb/.gltf 3D models (verified binary glTF, CC0/CC-BY/MIT)
 ├── scripts/
-│   └── export-webm.mjs        # Headless Playwright + FFmpeg audio/voiceover-muxed WebM exporter
+│   └── export-webm.mjs        # Headless Playwright + FFmpeg audio/voiceover-muxed WebM exporter (serves .glb/.gltf, awaits window.__modelsReady)
 └── src/
     ├── main.js                # Master timeline, scene switcher, crossfades, MediaRecorder (video+audio)
     ├── engine/
+    │   ├── model_loader.js    # Reusable GLTFLoader + SkeletonUtils.clone + scale/pivot normalization + AnimationMixer + __modelsReady
     │   ├── raster2d.js        # 2D raster textures + kinetic typography + atmospheric particles
     │   ├── audio.js           # Scene-aware Web Audio ambience + procedural SFX + MediaStream output
     │   └── soundtrack_pcm.js  # Deterministic PCM soundtrack generator for CLI export
@@ -38,6 +41,24 @@ Organize every video project into a clean, reusable ES-module structure:
         ├── scene2_*.js
         └── ...
 ```
+
+## Real 3D Models (GLB/GLTF) Over Procedural Subjects
+
+Whenever a video features **animals, people, characters, vehicles, or intricate real-world objects**, **prefer real 3D `.glb`/`.gltf` models** over hand-coded Three.js primitives (spheres/boxes/cylinders):
+
+1. **Verified Free Direct-Download Sources (CC0 / CC-BY / MIT)**:
+   - **Poly Pizza** (`https://poly.pizza`, direct `https://static.poly.pizza/*.glb`, CC-BY 3.0 / CC0 — great for animals, nature, architecture, props).
+   - **KhronosGroup/glTF-Sample-Assets** (`https://github.com/KhronosGroup/glTF-Sample-Assets` — includes rigged animated models like `Fox.glb` with `Survey`, `Walk`, `Run` clips).
+   - **Kenney / Quaternius** (CC0 public domain 3D kits, often mirrored as direct `.glb` on GitHub).
+   - **Blender Exports**: Custom `.blend` scenes exported via `File -> Export -> glTF 2.0 (.glb)` with embedded textures and baked skeletal animations.
+2. **Download & Verification**:
+   - Save models locally under `assets/models/<name>.glb` so playback and headless export work reliably offline without CORS issues.
+   - Always verify each downloaded `.glb` starts with the 4-byte `glTF` magic header (`head -c 4 file.glb`) and has a reasonable size (> 10 KB, ideally < 15 MB).
+3. **Engine Integration (`src/engine/model_loader.js`)**:
+   - Add `"three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/"` to `index.html`'s importmap.
+   - Use `GLTFLoader` + `SkeletonUtils.clone` (required for cloning rigged/skinned models cleanly across multiple instances).
+   - Auto-normalize bounding box to `targetSize`, center X/Z, ground `min.y` to `0`, enable shadows, optionally tint/adjust PBR materials (e.g., tinting a fox model snowy white for an Arctic scene), and wire up `THREE.AnimationMixer` for embedded clips.
+   - Register every load in `window.__modelsReady` and await `window.__modelsReady()` in `scripts/export-webm.mjs` before clicking `#btn-start` (and serve `.glb` as `model/gltf-binary`).
 
 ## Shared Scene Module Contract (Domain-Agnostic)
 
@@ -90,16 +111,21 @@ export function createScene(THREE, { raster2d }) {
      - Support generating per-scene voiceover audio from `scene.narration` (or `scene.subtitle`) using local TTS (e.g., macOS `say`, `edge-tts`, `piper`) or cloud TTS APIs.
      - During CLI WebM export, align each scene's voiceover clip to its exact scene start timestamp (`adelay`) and mix it over the procedural soundtrack using FFmpeg `sidechaincompress` / volume ducking so the narration is crystal clear over the ambient music and SFX.
 
-## Parallel Subagent Workflow
+## Parallel Multi-Agent Workflow (Multi-Stage & Multi-Slide)
 
-When creating or upgrading multi-scene videos (3–6+ scenes):
-1. **Scaffold/upgrade the core engine first**: `index.html`, `src/main.js`, `src/engine/raster2d.js`, `src/engine/audio.js`, `src/engine/soundtrack_pcm.js`, and `scripts/export-webm.mjs`.
-2. **Fan out scene authoring in parallel**: Invoke one subagent per scene (`invoke_subagent`), passing the exact Scene Module Contract, hero framing rules, and topic-specific visual brief.
-3. **Export & Automated QA Loop**:
-   - Check JS syntax across all modules (`node --check`).
+**Always maximize parallelism by spawning multiple subagents (`invoke_subagent`) simultaneously across BOTH independent pipeline stages AND all scenes/slides at once** — never author scenes or hunt assets one-by-one sequentially:
+
+1. **Stage 1 — Parallel Asset Scouting + Engine Scaffolding (Run Simultaneously)**:
+   - Spawn **2–4 Model Scout subagents in parallel** to search, download, and verify `.glb` 3D models for different subject groups (e.g., Agent A: mammals, Agent B: birds/marine, Agent C: props/landmarks).
+   - **At the same time**, scaffold/upgrade the core engine (`index.html`, `src/main.js`, `src/engine/model_loader.js`, `src/engine/raster2d.js`, `src/engine/audio.js`, `src/engine/soundtrack_pcm.js`, `scripts/export-webm.mjs`) so the engine is ready the moment the models finish downloading.
+2. **Stage 2 — Parallel Scene / Slide Authoring (1 Subagent per Scene/Slide)**:
+   - Fan out **one subagent per scene/slide simultaneously** (e.g., 5–8 subagents in a single turn), passing each agent the exact Scene Module Contract, its assigned `.glb` model paths, hero 3/4 framing rules, and topic-specific visual brief.
+   - Each scene agent writes/upgrades its scene module and verifies syntax (`node --check`) independently.
+3. **Stage 3 — Export, Visual QA & Parallel Fixes**:
    - Run `scripts/export-webm.mjs` to render fullscreen 1280×720 `.webm` with **VP9 video + Opus audio (soundtrack + SFX + optional voiceover)**.
    - Verify with `ffprobe` that both `video` and `audio` streams exist and audio is non-silent.
-   - Extract keyframe PNGs across every scene using `ffmpeg` and visually inspect them to confirm: clear hero subjects/faces, visible atmosphere/particles, dynamic kinetic typography, and clean framing. Iterate until every scene passes.
+   - Extract keyframe PNGs across every scene using `ffmpeg` and visually inspect all of them in parallel (`read_file`) to confirm: realistic 3D models properly scaled/oriented, clear hero subjects/faces, visible atmosphere/particles, dynamic kinetic typography, and clean framing.
+   - If multiple scenes need adjustments, spawn **parallel fixer subagents** (one per scene needing fixes) and re-export until every scene passes.
 
 ## Packaging & Reuse (`npx skills` / `ask-skill`)
 

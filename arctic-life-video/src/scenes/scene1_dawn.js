@@ -1,3 +1,5 @@
+import { loadGLBModel } from '../engine/model_loader.js';
+
 export function createScene(THREE, { raster2d }) {
   const group = new THREE.Group();
 
@@ -288,207 +290,36 @@ export function createScene(THREE, { raster2d }) {
     });
   });
 
-  // --- Procedural 3D Polar Bear Builder ---
-  function createPolarBear(scale = 1, isCub = false) {
-    const root = new THREE.Group();
+  // --- 3D GLB Polar Bear Mother & Cub ---
+  const iceSurfaceY = 0.665;
 
-    const furMat = new THREE.MeshStandardMaterial({
-      color: isCub ? 0xfaf8f2 : 0xf7f5f0,
-      roughness: 0.76,
-      metalness: 0.03,
-    });
-    const darkMat = new THREE.MeshStandardMaterial({
-      color: 0x0d1016,
-      roughness: 0.12,
-      metalness: 0.15,
-    });
-    const catchlightMat = new THREE.MeshBasicMaterial({
-      color: 0xffffff,
-    });
-    const innerEarMat = new THREE.MeshStandardMaterial({
-      color: 0xe2ccd0,
-      roughness: 0.88,
-    });
+  const motherModel = loadGLBModel('./assets/models/polar_bear.glb', {
+    targetSize: 3.4,
+    groundToZero: true,
+    overrideColor: 0xf0f5fa,
+    emissiveColor: 0x1a2838,
+    emissiveIntensity: 0.12,
+    roughnessOverride: 0.78,
+    metalnessOverride: 0.02,
+  });
+  const motherBaseRotY = 0.35;
+  motherModel.container.position.set(-0.95, iceSurfaceY, -0.5);
+  motherModel.container.rotation.y = motherBaseRotY;
+  mainFloe.add(motherModel.container);
 
-    const bodyGroup = new THREE.Group();
-    bodyGroup.position.y = 1.05;
-    root.add(bodyGroup);
-
-    // Torso (layered rounded forms for organic polar bear silhouette)
-    const torsoMain = new THREE.Mesh(
-      new THREE.SphereGeometry(0.68, 18, 14),
-      furMat
-    );
-    torsoMain.scale.set(0.86, 0.84, 1.48);
-    bodyGroup.add(torsoMain);
-
-    const chest = new THREE.Mesh(
-      new THREE.SphereGeometry(0.56, 16, 12),
-      furMat
-    );
-    chest.scale.set(0.9, 0.88, 0.95);
-    chest.position.set(0, 0.04, 0.56);
-    bodyGroup.add(chest);
-
-    const rump = new THREE.Mesh(
-      new THREE.SphereGeometry(0.62, 16, 12),
-      furMat
-    );
-    rump.scale.set(0.92, 0.9, 1.0);
-    rump.position.set(0, 0.02, -0.58);
-    bodyGroup.add(rump);
-
-    // Tail
-    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 8), furMat);
-    tail.scale.set(0.85, 0.85, 1.25);
-    tail.position.set(0, 0.14, -1.16);
-    bodyGroup.add(tail);
-
-    // Neck & Head hierarchy
-    const neckGroup = new THREE.Group();
-    neckGroup.position.set(0, 0.22, 0.88);
-    bodyGroup.add(neckGroup);
-
-    const neck = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.28, 0.4, 0.55, 14),
-      furMat
-    );
-    neck.rotation.x = Math.PI * 0.34;
-    neck.position.set(0, 0.1, 0.18);
-    neckGroup.add(neck);
-
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 0.24, 0.42);
-    neckGroup.add(headGroup);
-
-    // Cranium
-    const cranium = new THREE.Mesh(
-      new THREE.SphereGeometry(0.32, 16, 12),
-      furMat
-    );
-    cranium.scale.set(0.95, 0.9, 1.15);
-    headGroup.add(cranium);
-
-    // Snout
-    const snout = new THREE.Mesh(
-      new THREE.SphereGeometry(0.2, 14, 10),
-      furMat
-    );
-    snout.scale.set(0.86, 0.72, 1.32);
-    snout.position.set(0, -0.06, 0.32);
-    headGroup.add(snout);
-
-    // Black nose
-    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), darkMat);
-    nose.scale.set(1.15, 0.85, 0.9);
-    nose.position.set(0, -0.02, 0.55);
-    headGroup.add(nose);
-
-    // Glossy dark eyes with white specular catchlights (grouped for blinking)
-    const eyeGeo = new THREE.SphereGeometry(0.044, 12, 10);
-    const catchGeo = new THREE.SphereGeometry(0.014, 8, 6);
-
-    const leftEyeGroup = new THREE.Group();
-    leftEyeGroup.position.set(0.155, 0.065, 0.255);
-    const leftEye = new THREE.Mesh(eyeGeo, darkMat);
-    leftEyeGroup.add(leftEye);
-    const leftCatch = new THREE.Mesh(catchGeo, catchlightMat);
-    leftCatch.position.set(0.014, 0.016, 0.036);
-    leftEyeGroup.add(leftCatch);
-    headGroup.add(leftEyeGroup);
-
-    const rightEyeGroup = new THREE.Group();
-    rightEyeGroup.position.set(-0.155, 0.065, 0.255);
-    const rightEye = new THREE.Mesh(eyeGeo, darkMat);
-    rightEyeGroup.add(rightEye);
-    const rightCatch = new THREE.Mesh(catchGeo, catchlightMat);
-    rightCatch.position.set(0.012, 0.016, 0.036);
-    rightEyeGroup.add(rightCatch);
-    headGroup.add(rightEyeGroup);
-
-    // Ears
-    const earGeo = new THREE.SphereGeometry(0.095, 10, 8);
-    const innerGeo = new THREE.SphereGeometry(0.055, 8, 6);
-
-    const leftEar = new THREE.Mesh(earGeo, furMat);
-    leftEar.scale.set(0.9, 1.0, 0.55);
-    leftEar.position.set(0.22, 0.24, -0.04);
-    headGroup.add(leftEar);
-
-    const leftInner = new THREE.Mesh(innerGeo, innerEarMat);
-    leftInner.position.set(0.22, 0.24, 0.0);
-    headGroup.add(leftInner);
-
-    const rightEar = new THREE.Mesh(earGeo, furMat);
-    rightEar.scale.set(0.9, 1.0, 0.55);
-    rightEar.position.set(-0.22, 0.24, -0.04);
-    headGroup.add(rightEar);
-
-    const rightInner = new THREE.Mesh(innerGeo, innerEarMat);
-    rightInner.position.set(-0.22, 0.24, 0.0);
-    headGroup.add(rightInner);
-
-    // Articulated Legs
-    function createLeg(x, z, isFront) {
-      const legPivot = new THREE.Group();
-      legPivot.position.set(x, -0.22, z);
-
-      const upper = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.2, 0.16, 0.52, 12),
-        furMat
-      );
-      upper.position.y = -0.22;
-      legPivot.add(upper);
-
-      const lower = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.155, 0.145, 0.44, 12),
-        furMat
-      );
-      lower.position.y = -0.58;
-      legPivot.add(lower);
-
-      const paw = new THREE.Mesh(
-        new THREE.SphereGeometry(0.165, 12, 8),
-        furMat
-      );
-      paw.scale.set(1.05, 0.52, isFront ? 1.35 : 1.28);
-      paw.position.set(0, -0.78, 0.05);
-      legPivot.add(paw);
-
-      bodyGroup.add(legPivot);
-      return legPivot;
-    }
-
-    const legs = {
-      fl: createLeg(0.36, 0.62, true),
-      fr: createLeg(-0.36, 0.62, true),
-      bl: createLeg(0.38, -0.56, false),
-      br: createLeg(-0.38, -0.56, false),
-    };
-
-    root.scale.setScalar(scale);
-
-    return {
-      root,
-      bodyGroup,
-      neckGroup,
-      headGroup,
-      eyes: [leftEyeGroup, rightEyeGroup],
-      legs,
-      tail,
-    };
-  }
-
-  // Place Mother & Cub on the main ice floe facing 3/4 front toward the camera
-  const mother = createPolarBear(1.08, false);
-  mother.root.position.set(-0.85, 0.68, -0.5);
-  mother.root.rotation.y = 0.32;
-  mainFloe.add(mother.root);
-
-  const cub = createPolarBear(0.54, true);
-  cub.root.position.set(1.1, 0.68, 0.25);
-  cub.root.rotation.y = -0.18;
-  mainFloe.add(cub.root);
+  const cubModel = loadGLBModel('./assets/models/polar_bear.glb', {
+    targetSize: 1.75,
+    groundToZero: true,
+    overrideColor: 0xf5f9fd,
+    emissiveColor: 0x1a2838,
+    emissiveIntensity: 0.12,
+    roughnessOverride: 0.8,
+    metalnessOverride: 0.02,
+  });
+  const cubBaseRotY = -0.15;
+  cubModel.container.position.set(1.15, iceSurfaceY, 0.25);
+  cubModel.container.rotation.y = cubBaseRotY;
+  mainFloe.add(cubModel.container);
 
   // --- Falling 3D Snow Particles ---
   const snowCount = 850;
@@ -557,7 +388,10 @@ export function createScene(THREE, { raster2d }) {
       item.mesh.rotation.y += item.speed * dt * 0.25;
     }
 
-    // 3. Polar Bear Mother & Cub walking, nodding, gazing at sunrise
+    // 3. Polar Bear Mother & Cub walking, breathing bobbing, and GLB mixer updates
+    motherModel.update(dt);
+    cubModel.update(dt);
+
     // Smooth walk phase for first 60% of the scene, then pause & admire dawn
     const walkFactor = Math.max(0, 1 - Math.max(0, (t - 0.45) / 0.25));
     const walkProgress = Math.min(t / 0.62, 1);
@@ -567,53 +401,29 @@ export function createScene(THREE, { raster2d }) {
         : 1 - Math.pow(-2 * walkProgress + 2, 2) / 2;
 
     // Mother moves gently forward across the floe in 3/4 front view
-    mother.root.position.x = -0.85 + easedWalk * 0.65;
-    mother.root.position.z = -0.5 + easedWalk * 1.75;
-
-    const motherStride = localTime * 3.1;
-    const mSwing = Math.sin(motherStride) * 0.32 * walkFactor;
-    mother.legs.fl.rotation.x = mSwing;
-    mother.legs.br.rotation.x = mSwing;
-    mother.legs.fr.rotation.x = -mSwing;
-    mother.legs.bl.rotation.x = -mSwing;
-    mother.bodyGroup.position.y =
-      1.05 + Math.abs(Math.sin(motherStride)) * 0.045 * walkFactor;
-    mother.bodyGroup.rotation.z = Math.sin(motherStride) * 0.03 * walkFactor;
-
-    // Mother gentle head turns & natural blink
-    mother.neckGroup.rotation.x =
-      -0.06 + Math.sin(localTime * 1.05) * 0.06;
-    mother.headGroup.rotation.y = 0.08 + Math.sin(localTime * 0.65) * 0.2;
-    mother.headGroup.rotation.x = Math.sin(localTime * 1.2 + 0.5) * 0.05;
-    const mBlinkPhase = (localTime + 0.8) % 3.8;
-    const mEyeScaleY =
-      mBlinkPhase < 0.16 ? 0.12 + 0.88 * Math.abs((mBlinkPhase - 0.08) / 0.08) : 1;
-    mother.eyes[0].scale.y = mEyeScaleY;
-    mother.eyes[1].scale.y = mEyeScaleY;
+    const motherStride = localTime * 3.0;
+    const motherBreath = Math.sin(localTime * 1.4) * 0.015;
+    motherModel.container.position.x = -0.95 + easedWalk * 0.65;
+    motherModel.container.position.z = -0.5 + easedWalk * 1.75;
+    motherModel.container.position.y =
+      iceSurfaceY + Math.abs(Math.sin(motherStride)) * 0.04 * walkFactor + motherBreath * (1 - walkFactor * 0.5);
+    motherModel.container.rotation.z = Math.sin(motherStride) * 0.025 * walkFactor;
+    motherModel.container.rotation.x = Math.sin(localTime * 1.1) * 0.012;
+    motherModel.container.rotation.y =
+      motherBaseRotY + Math.sin(localTime * 0.55) * 0.06;
 
     // Cub walks beside mother with a livelier stride in 3/4 front view
-    cub.root.position.x = 1.1 + easedWalk * 0.28 + Math.sin(localTime * 0.9) * 0.06;
-    cub.root.position.z = 0.25 + easedWalk * 1.55;
-
-    const cubStride = localTime * 4.8;
-    const cSwing = Math.sin(cubStride) * 0.42 * walkFactor;
-    cub.legs.fl.rotation.x = cSwing;
-    cub.legs.br.rotation.x = cSwing;
-    cub.legs.fr.rotation.x = -cSwing;
-    cub.legs.bl.rotation.x = -cSwing;
-    cub.bodyGroup.position.y =
-      1.05 + Math.abs(Math.sin(cubStride)) * 0.065 * walkFactor;
-
-    // Cub looks gently toward mother and camera, with natural blink
-    cub.neckGroup.rotation.x = -0.1 + Math.sin(localTime * 1.5) * 0.08;
-    cub.headGroup.rotation.y =
-      -0.08 + Math.sin(localTime * 0.95 + 1.0) * 0.24;
-    cub.tail.rotation.y = Math.sin(localTime * 4.0) * 0.18;
-    const cBlinkPhase = (localTime + 2.1) % 3.1;
-    const cEyeScaleY =
-      cBlinkPhase < 0.14 ? 0.12 + 0.88 * Math.abs((cBlinkPhase - 0.07) / 0.07) : 1;
-    cub.eyes[0].scale.y = cEyeScaleY;
-    cub.eyes[1].scale.y = cEyeScaleY;
+    const cubStride = localTime * 4.5;
+    const cubBreath = Math.sin(localTime * 1.9 + 0.7) * 0.012;
+    cubModel.container.position.x =
+      1.15 + easedWalk * 0.28 + Math.sin(localTime * 0.9) * 0.06;
+    cubModel.container.position.z = 0.25 + easedWalk * 1.55;
+    cubModel.container.position.y =
+      iceSurfaceY + Math.abs(Math.sin(cubStride)) * 0.055 * walkFactor + cubBreath * (1 - walkFactor * 0.5);
+    cubModel.container.rotation.z = Math.sin(cubStride) * 0.035 * walkFactor;
+    cubModel.container.rotation.x = Math.sin(localTime * 1.5 + 0.4) * 0.016;
+    cubModel.container.rotation.y =
+      cubBaseRotY + Math.sin(localTime * 0.8 + 1.0) * 0.09;
 
     // 4. Subtle sun pulse
     const sunPulse = 1 + Math.sin(localTime * 1.2) * 0.03;

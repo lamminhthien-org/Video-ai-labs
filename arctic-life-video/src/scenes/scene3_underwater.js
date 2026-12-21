@@ -1,41 +1,11 @@
 /**
  * Scene 3: Thế Giới Dưới Lớp Băng (Underwater Arctic Ocean)
- * Features a glowing ice ceiling, volumetric god rays, a swimming narwhal pod,
+ * Features a glowing ice ceiling, volumetric god rays, a swimming narwhal pod
+ * powered by 3D GLB whale models with spiraled ivory tusks,
  * a playful Arctic ringed seal, and rising underwater bubbles.
  */
 
-function createNarwhalTexture(THREE) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
-
-  // Base gradient: dark slate-grey back to pale cream-white belly
-  const grad = ctx.createLinearGradient(0, 0, 0, canvas.height);
-  grad.addColorStop(0.0, '#3e4d5c');
-  grad.addColorStop(0.45, '#7c8f9e');
-  grad.addColorStop(0.75, '#cfd9e0');
-  grad.addColorStop(1.0, '#eef4f7');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  // Characteristic mottled spots along the upper flanks
-  for (let i = 0; i < 180; i++) {
-    const x = (Math.sin(i * 12.9898) * 0.5 + 0.5) * canvas.width;
-    const y = (Math.cos(i * 78.233) * 0.5 + 0.5) * canvas.height * 0.68;
-    const rx = 2 + (i % 6);
-    const ry = 1.5 + (i % 4);
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(34, 46, 58, 0.45)' : 'rgba(215, 228, 236, 0.35)';
-    ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, (i % 5) * 0.2, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.ClampToEdgeWrapping;
-  return tex;
-}
+import { loadGLBModel } from '../engine/model_loader.js';
 
 function createSealTexture(THREE) {
   const canvas = document.createElement('canvas');
@@ -115,60 +85,7 @@ function createSpiralTuskGeometry(THREE, length = 3.2, baseRadius = 0.065) {
   return geom;
 }
 
-function buildNarwhal(THREE, bodyTex, scale = 1.0, tuskLength = 3.1) {
-  const root = new THREE.Group();
-  root.scale.setScalar(scale);
-
-  const bodyMat = new THREE.MeshStandardMaterial({
-    map: bodyTex,
-    roughness: 0.32,
-    metalness: 0.08,
-  });
-
-  // Streamlined torso
-  const torsoGeom = new THREE.SphereGeometry(0.68, 24, 18);
-  torsoGeom.scale(0.88, 0.92, 2.85);
-  const torso = new THREE.Mesh(torsoGeom, bodyMat);
-  root.add(torso);
-
-  // Bulbous forehead (melon)
-  const headGeom = new THREE.SphereGeometry(0.56, 20, 16);
-  headGeom.scale(0.92, 0.88, 1.15);
-  const head = new THREE.Mesh(headGeom, bodyMat);
-  head.position.set(0, -0.02, 1.55);
-  root.add(head);
-
-  // Subtle dorsal ridge
-  const ridgeGeom = new THREE.BoxGeometry(0.12, 0.14, 1.35);
-  const ridge = new THREE.Mesh(ridgeGeom, bodyMat);
-  ridge.position.set(0, 0.56, -0.35);
-  root.add(ridge);
-
-  // Bright glossy eyes with white catchlights
-  const eyeMat = new THREE.MeshStandardMaterial({
-    color: 0x070d14,
-    roughness: 0.04,
-    metalness: 0.18,
-  });
-  const catchlightMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-  const eyeGeom = new THREE.SphereGeometry(0.068, 12, 12);
-  const catchGeom = new THREE.SphereGeometry(0.022, 8, 8);
-
-  const leftEye = new THREE.Mesh(eyeGeom, eyeMat);
-  leftEye.position.set(0.45, 0.03, 1.66);
-  const leftCatch = new THREE.Mesh(catchGeom, catchlightMat);
-  leftCatch.position.set(0.042, 0.028, 0.042);
-  leftEye.add(leftCatch);
-
-  const rightEye = new THREE.Mesh(eyeGeom, eyeMat);
-  rightEye.position.set(-0.45, 0.03, 1.66);
-  const rightCatch = new THREE.Mesh(catchGeom, catchlightMat);
-  rightCatch.position.set(-0.042, 0.028, 0.042);
-  rightEye.add(rightCatch);
-
-  root.add(leftEye, rightEye);
-
-  // Gleaming spiral ivory tusk
+function createNarwhalTusk(THREE, length = 2.4, baseRadius = 0.055, zOffset = 2.35) {
   const tuskMat = new THREE.MeshStandardMaterial({
     color: 0xfaf5e8,
     roughness: 0.16,
@@ -176,54 +93,10 @@ function buildNarwhal(THREE, bodyTex, scale = 1.0, tuskLength = 3.1) {
     emissive: 0x3b4844,
     emissiveIntensity: 0.35,
   });
-  const tuskGeom = createSpiralTuskGeometry(THREE, tuskLength, 0.068);
+  const tuskGeom = createSpiralTuskGeometry(THREE, length, baseRadius);
   const tusk = new THREE.Mesh(tuskGeom, tuskMat);
-  tusk.position.set(0.06, -0.06, 2.02);
-  root.add(tusk);
-
-  // Pectoral fins
-  const finGeom = new THREE.SphereGeometry(0.38, 14, 10);
-  finGeom.scale(1.5, 0.16, 0.72);
-  const leftFin = new THREE.Mesh(finGeom, bodyMat);
-  leftFin.position.set(0.68, -0.22, 0.62);
-  leftFin.rotation.set(0.15, -0.42, -0.28);
-  const rightFin = new THREE.Mesh(finGeom, bodyMat);
-  rightFin.position.set(-0.68, -0.22, 0.62);
-  rightFin.rotation.set(0.15, 0.42, 0.28);
-  root.add(leftFin, rightFin);
-
-  // Articulated tail peduncle + fluke
-  const tailPivot = new THREE.Group();
-  tailPivot.position.set(0, 0, -1.55);
-  root.add(tailPivot);
-
-  const peduncleGeom = new THREE.CylinderGeometry(0.16, 0.36, 1.35, 14);
-  peduncleGeom.rotateX(Math.PI / 2);
-  const peduncle = new THREE.Mesh(peduncleGeom, bodyMat);
-  peduncle.position.set(0, 0, -0.62);
-  tailPivot.add(peduncle);
-
-  const flukePivot = new THREE.Group();
-  flukePivot.position.set(0, 0, -1.25);
-  tailPivot.add(flukePivot);
-
-  const flukeGeom = new THREE.SphereGeometry(0.55, 16, 10);
-  flukeGeom.scale(1.85, 0.12, 0.75);
-  const leftFluke = new THREE.Mesh(flukeGeom, bodyMat);
-  leftFluke.position.set(0.45, 0, -0.15);
-  leftFluke.rotation.y = 0.32;
-  const rightFluke = new THREE.Mesh(flukeGeom, bodyMat);
-  rightFluke.position.set(-0.45, 0, -0.15);
-  rightFluke.rotation.y = -0.32;
-  flukePivot.add(leftFluke, rightFluke);
-
-  return {
-    root,
-    tailPivot,
-    flukePivot,
-    leftFin,
-    rightFin,
-  };
+  tusk.position.set(0.04, -0.05, zOffset);
+  return tusk;
 }
 
 function buildRingedSeal(THREE, sealTex) {
@@ -448,31 +321,59 @@ export function createScene(THREE, { raster2d } = {}) {
     godRays.push({ mesh: ray, mat: rayMat, baseOpacity: cfg.baseOpacity, phase: cfg.phase });
   }
 
-  // Narwhal pod (3 narwhals: lead, wingman, smaller juvenile)
-  const narwhalTex = createNarwhalTexture(THREE);
-  const pod = [
+  // Narwhal / Whale pod (3 GLB whale models with spiraled ivory narwhal tusks)
+  const podConfigs = [
     {
-      model: buildNarwhal(THREE, narwhalTex, 1.05, 3.2),
+      targetSize: 5.5,
+      tuskLength: 2.35,
+      tuskRadius: 0.055,
+      tuskZOffset: 2.35,
       offset: new THREE.Vector3(0, 0.8, 0),
       phase: 0.0,
-      tailFreq: 2.4,
+      swimFreq: 1.65,
+      timeScale: 0.9,
     },
     {
-      model: buildNarwhal(THREE, narwhalTex, 0.92, 2.7),
-      offset: new THREE.Vector3(-4.2, -0.7, -3.4),
+      targetSize: 3.8,
+      tuskLength: 1.65,
+      tuskRadius: 0.042,
+      tuskZOffset: 1.65,
+      offset: new THREE.Vector3(-4.5, -0.8, -3.4),
       phase: 1.7,
-      tailFreq: 2.65,
+      swimFreq: 1.9,
+      timeScale: 1.0,
     },
     {
-      model: buildNarwhal(THREE, narwhalTex, 0.72, 1.85),
-      offset: new THREE.Vector3(3.6, 1.8, -2.6),
+      targetSize: 3.2,
+      tuskLength: 1.35,
+      tuskRadius: 0.036,
+      tuskZOffset: 1.4,
+      offset: new THREE.Vector3(3.9, 1.85, -2.6),
       phase: 3.1,
-      tailFreq: 3.1,
+      swimFreq: 2.1,
+      timeScale: 1.1,
     },
   ];
-  for (const member of pod) {
-    group.add(member.model.root);
-  }
+
+  const pod = podConfigs.map((cfg) => {
+    const root = new THREE.Group();
+    const handle = loadGLBModel('./assets/models/whale.glb', {
+      targetSize: cfg.targetSize,
+      groundToZero: false,
+      roughnessOverride: 0.45,
+      timeScale: cfg.timeScale,
+    });
+    root.add(handle.container);
+    root.add(createNarwhalTusk(THREE, cfg.tuskLength, cfg.tuskRadius, cfg.tuskZOffset));
+    group.add(root);
+    return {
+      root,
+      handle,
+      offset: cfg.offset,
+      phase: cfg.phase,
+      swimFreq: cfg.swimFreq,
+    };
+  });
 
   // Playful Arctic Ringed Seal
   const sealTex = createSealTexture(THREE);
@@ -610,23 +511,23 @@ export function createScene(THREE, { raster2d } = {}) {
     causticLight.intensity = 2.0 + 0.45 * Math.sin(t * 1.6);
     causticLight.position.x = Math.sin(t * 0.4) * 3.5;
 
-    // Animate narwhal pod
+    // Animate narwhal / whale pod
     for (const member of pod) {
+      member.handle.update(dt);
+
       evalPodPath(t + member.phase * 0.12, tmpPos).add(member.offset);
       evalPodPath(t + member.phase * 0.12 + 0.08, tmpNext).add(member.offset);
 
       tmpPos.y += Math.sin(t * 1.1 + member.phase) * 0.35;
       tmpNext.y += Math.sin((t + 0.08) * 1.1 + member.phase) * 0.35;
 
-      member.model.root.position.copy(tmpPos);
-      member.model.root.lookAt(tmpNext);
+      member.root.position.copy(tmpPos);
+      member.root.lookAt(tmpNext);
 
-      // Undulating tail fluke & gentle pectoral fin banking
-      const swimCycle = t * member.tailFreq + member.phase;
-      member.model.tailPivot.rotation.x = Math.sin(swimCycle) * 0.22;
-      member.model.flukePivot.rotation.x = Math.sin(swimCycle - 0.85) * 0.36;
-      member.model.leftFin.rotation.z = -0.28 + Math.sin(swimCycle * 0.5) * 0.08;
-      member.model.rightFin.rotation.z = 0.28 - Math.sin(swimCycle * 0.5) * 0.08;
+      // Gentle swimming pitch and roll undulation
+      const swimCycle = t * member.swimFreq + member.phase;
+      member.root.rotateX(Math.sin(swimCycle) * 0.065);
+      member.root.rotateZ(Math.cos(swimCycle * 0.75) * 0.09);
     }
 
     // Animate playful Arctic ringed seal
@@ -685,7 +586,7 @@ export function createScene(THREE, { raster2d } = {}) {
         -0.35 + Math.sin(t * 0.35) * 0.85 + progress * 1.1,
         11.2 - progress * 3.4
       );
-      const leadPos = pod[0].model.root.position;
+      const leadPos = pod[0].root.position;
       const focusX = leadPos.x * 0.52 + sealPos.x * 0.34;
       const focusY = leadPos.y * 0.52 + sealPos.y * 0.48 + 0.55;
       const focusZ = leadPos.z * 0.55 + sealPos.z * 0.45 - 0.6;

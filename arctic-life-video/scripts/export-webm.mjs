@@ -47,6 +47,9 @@ const MIME_TYPES = {
   '.jpg': 'image/jpeg',
   '.svg': 'image/svg+xml',
   '.webm': 'video/webm',
+  '.glb': 'model/gltf-binary',
+  '.gltf': 'model/gltf+json',
+  '.bin': 'application/octet-stream',
 };
 
 function startStaticServer(dir) {
@@ -154,6 +157,12 @@ async function main() {
     });
 
     await page.goto(url, { waitUntil: 'networkidle' });
+    // Wait for all 3D GLB/GLTF models to finish loading before starting playback
+    await page.evaluate(async () => {
+      if (typeof window.__modelsReady === 'function') {
+        await window.__modelsReady();
+      }
+    });
     await page.click('#btn-start');
 
     const startMs = Date.now();
