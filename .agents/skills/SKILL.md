@@ -1,10 +1,18 @@
 ---
 name: threejs-html-video
-description: Reusable studio skill to build multi-scene animated HTML videos for ANY topic (history, literature, travel, world documentaries, news explainers, science, wildlife) using a 3D-model-first Three.js pipeline (maximizing real GLB/GLTF models across humans/characters, animals, environments, foliage, architecture, and props), 2D Canvas raster graphics & kinetic typography, procedural Web Audio soundscapes + SFX, voiceover narration, and audio-muxed WebM video export. Supports parallel subagent scene authoring.
+description: Reusable studio skill to build scalable multi-scene animated HTML videos (from short 3–6 scene explainers to 15–30+ scene multi-act documentaries) for ANY topic (history, literature, travel, world documentaries, news explainers, science, wildlife) using a 3D-model-first Three.js pipeline (maximizing real GLB/GLTF models across humans/characters, animals, environments, foliage, architecture, and props), 2D Canvas raster graphics & kinetic typography, procedural Web Audio soundscapes + SFX, voiceover narration, and audio-muxed WebM video export. Supports parallel subagent scene authoring.
 ---
 # Three.js + 2D Raster HTML Video Studio (Universal)
 
-Use this skill to create self-contained, cinematic, multi-scene animated videos rendered directly in HTML for **any subject domain** — **history, literature, travel, world documentaries, news explainers, science, education, or nature/wildlife**.
+Use this skill to create self-contained, cinematic, multi-scene animated videos rendered directly in HTML for **any subject domain** — **history, literature, travel, world documentaries, news explainers, science, education, or nature/wildlife** — and **any length or scene count** (never arbitrarily limited to 4–5 scenes).
+
+## Scalable Story Structure & Scene Count (No Arbitrary Cap)
+
+Do **not** cap videos to a few scenes. Scale the number of scenes naturally to match the narrative depth, topic complexity, or user-requested runtime:
+
+- **Short / Explainer (3–6 scenes, ~30s–60s)**: Tight hook, 2–4 core beats, punchy outro.
+- **Standard Documentary / Story (8–15 scenes, ~1.5–3 min)**: Structured into 2–3 Acts with varied shot types (establishing wide shots, character close-ups, environmental transitions, key milestones).
+- **Long-Form / Multi-Act Narrative (16–30+ scenes, ~3–6+ min)**: Organized into **Acts / Chapters** (e.g., *Act I: Origins*, *Act II: Turning Point*, *Act III: Climax & Legacy*) with a shared **Story Bible** (recurring `.glb` characters/locations, color progression, and musical motifs) and **varied scene durations** (e.g., 4s montage cuts to 16s dramatic set-pieces, or auto-sized to voiceover length).
 
 Every video combines:
 
@@ -35,10 +43,18 @@ Organize every video project into a clean, reusable ES-module structure:
     │   ├── audio.js           # Scene-aware Web Audio ambience + procedural SFX + MediaStream output
     │   └── soundtrack_pcm.js  # Deterministic PCM soundtrack generator for CLI export
     └── scenes/
-        ├── scene1_*.js        # Independent 3D scene module (authored in parallel)
-        ├── scene2_*.js
-        └── ...
+        ├── index.js           # Scene manifest/registry (ordered list of scenes, acts, durations, transitions)
+        ├── scene01_*.js       # Independent 3D scene module (authored in parallel)
+        ├── scene02_*.js
+        └── ...                # Scales cleanly to 10, 20, 30+ scenes (zero-padded numbering)
 ```
+
+### Scaling Engine Performance for Many Scenes (10–30+ Scenes)
+
+When building longer videos with many scenes, avoid mounting every scene's meshes and `AnimationMixer`s into WebGL simultaneously:
+- **Shared `.glb` Asset Cache**: `model_loader.js` caches every loaded `.glb` once by path and clones (`scene.clone()` / `SkeletonUtils.clone`) per scene.
+- **Windowed / Lazy Scene Lifecycle**: For 10+ scenes, support optional `mount()` / `unmount()` / `dispose()` hooks in the scene contract (or lazy-create scenes on demand), keeping only the active scene (and next scene during crossfade) attached to the `THREE.Scene` and disposing unused GPU geometries/materials/targets after a scene finishes so WebGL memory stays flat.
+- **Manifest-Driven Timeline (`src/scenes/index.js`)**: Register all scenes in a single manifest array (`{ id, act, duration, transition, create }`) rather than hardcoding a fixed number of imports in `main.js`. Support varied transitions (`crossfade`, `cut`, `dip-to-black`) and voiceover-driven durations (`ttsDuration + padding`).
 
 ## Real 3D Models (GLB/GLTF) First — Across Every Scene Element
 
@@ -89,7 +105,10 @@ export function createScene(THREE, { raster2d }) {
   const group = new THREE.Group();
   // Assemble real 3D .glb/.gltf models (humans/characters, animals, environment, architecture, foliage, props), lights, particles, shaders inside `group`
   return {
-    id: 'scene1',
+    id: 'scene01',
+    act: 'Act I: Origins', // Optional act/chapter grouping for multi-act videos
+    duration: 10,          // Per-scene duration in seconds (varied for pacing, or synced to voiceover)
+    transition: 'crossfade', // 'crossfade' | 'cut' | 'dip-to-black'
     title: 'Chapter / Scene Title',
     subtitle: 'Narrative line shown with kinetic word-by-word highlight.',
     narration: 'Optional voiceover script spoken for this scene (defaults to subtitle).',
@@ -107,6 +126,10 @@ export function createScene(THREE, { raster2d }) {
     group,
     update(localTime, duration, camera, delta) {
       // Animate 3D subjects, environment, and cinematic camera movement
+    },
+    // Optional lifecycle hooks for large (10–30+ scene) videos to keep WebGL memory flat:
+    dispose() {
+      // Release scene-specific geometries/textures/materials when unmounted
     },
   };
 }
@@ -140,13 +163,15 @@ export function createScene(THREE, { raster2d }) {
 1. **Stage 1 — Parallel Asset Scouting + Engine Scaffolding (Run Simultaneously)**:
    - Spawn **3–4 Model Scout subagents in parallel** to search, download, and verify `.glb` 3D models across **all categories** (e.g., Agent A: humans/characters & hero animals, Agent B: architecture/buildings/landmarks/vehicles, Agent C: trees/foliage/rocks/terrain props, Agent D: ambient wildlife/storytelling props).
    - **At the same time**, scaffold/upgrade the core engine (`index.html`, `src/main.js`, `src/engine/model_loader.js`, `src/engine/raster2d.js`, `src/engine/audio.js`, `src/engine/soundtrack_pcm.js`, `scripts/export-webm.mjs`) so the engine is ready the moment the models finish downloading.
-2. **Stage 2 — Parallel Scene / Slide Authoring (1 Subagent per Scene/Slide)**:
-   - Fan out **one subagent per scene/slide simultaneously** (e.g., 5–8 subagents in a single turn), passing each agent the exact Scene Module Contract, its assigned human/animal + environment/architecture/prop `.glb` model paths, hero 3/4 framing rules, and topic-specific visual brief.
+2. **Stage 2 — Parallel Scene / Slide Authoring (Scales to Any Scene Count)**:
+   - **Small / Medium (≤ 10 scenes)**: Fan out **one subagent per scene simultaneously** in a single turn.
+   - **Large / Long-Form (12–30+ scenes)**: First write a concise **Story Bible & Scene Manifest** (shared recurring `.glb` paths, act color palettes, lighting/continuity notes, and per-scene brief), then fan out in **parallel waves (6–8 scene subagents per wave)** or **Act-based batches (e.g., 1 subagent per 2–4 related scenes)** so every scene stays visually cohesive without hitting concurrency bottlenecks.
+   - Pass each agent the exact Scene Module Contract, its assigned human/animal + environment/architecture/prop `.glb` model paths, hero 3/4 framing rules, and topic-specific visual brief.
    - Each scene agent writes/upgrades its scene module and verifies syntax (`node --check`) independently.
 3. **Stage 3 — Export, Visual QA & Parallel Fixes**:
-   - Run `scripts/export-webm.mjs` to render fullscreen 1280×720 `.webm` with **VP9 video + Opus audio (soundtrack + SFX + optional voiceover)**.
+   - Run `scripts/export-webm.mjs` to render fullscreen 1280×720 `.webm` with **VP9 video + Opus audio (soundtrack + SFX + optional voiceover)**. For very long videos (15+ scenes / > 3 min), optionally export per-act or per-scene chunks and concatenate via `ffmpeg -f concat` before muxing the full soundtrack + voiceover to avoid browser memory bloat.
    - Verify with `ffprobe` that both `video` and `audio` streams exist and audio is non-silent.
-   - Extract keyframe PNGs across every scene using `ffmpeg` and visually inspect all of them in parallel (`read_file`) to confirm: rich `.glb` 3D models across humans, subjects, and environments properly scaled/oriented, clear hero subjects/faces, visible atmosphere/particles, dynamic kinetic typography, and clean framing.
+   - Extract keyframe PNGs across every scene using `ffmpeg` and visually inspect them in parallel (`read_file`) — for 12+ scenes, you can also generate an `ffmpeg` storyboard contact sheet (`tile=4x4`) to spot issues at a glance, then inspect individual scenes closely — to confirm: rich `.glb` 3D models across humans, subjects, and environments properly scaled/oriented, clear hero subjects/faces, visible atmosphere/particles, dynamic kinetic typography, and clean framing.
    - If multiple scenes need adjustments, spawn **parallel fixer subagents** (one per scene needing fixes) and re-export until every scene passes.
 
 ## Packaging & Reuse (`npx skills` / `ask-skill`)
